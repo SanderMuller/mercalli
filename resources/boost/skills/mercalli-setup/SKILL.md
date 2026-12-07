@@ -38,6 +38,12 @@ propose, each with a one-line reason:
   the failover flow and the failover incident category.
 - **`sources`** — keep the defaults (`vapor`, `routes`, `schedule`, `events`, `integrations` on).
   Switch `vapor` off only when the app has a `vapor.yml` that is not its hosting.
+- **`cloud`** — only for Laravel Cloud hosting: switch `sources.cloud` on and set
+  `cloud.environment` to the environment ID from `cloud environment:list --json`. When the user has
+  API tokens for more than one organization, the non-interactive `cloud` commands that Mercalli runs
+  fail with "Multiple API tokens found" until the user runs
+  `cloud repo:config <application> --organization=<org>` in the project root. That command writes a
+  default for the repository; it is the user's step, not an edit the agent makes.
 - **`integrations`** — a package → title entry for each integration package that Mercalli does not
   know. Run Step 3 first and add entries only for integrations that are missing from `integrations.c4`.
 - **`incidents`** — the app's own categories (for example SSO, provisioning, payments). Put the key

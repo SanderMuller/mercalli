@@ -34,10 +34,11 @@ final readonly class RoutesSource implements Source
     public function contribute(ArchitectureBuilder $builder): void
     {
         $origin = Origin::source('routes');
-        $builder->element(new Element(RouteGroup::PARENT, 'component', 'HTTP entry points', 'Route groups by host and first URI segment.'), $origin);
+        $builder->element(new Element(RouteGroup::PARENT, 'component', 'HTTP entry points', 'Route groups by host and first URI segment, and by package for package routes.'), $origin);
 
         foreach ($this->groups->all() as $group) {
-            $builder->element(new Element($group->id(), 'component', $group->title(), "Routes under {$group->title()}."), $origin);
+            $description = $group->package === null ? "Routes under {$group->title()}." : "Routes that the {$group->package} package registers.";
+            $builder->element(new Element($group->id(), 'component', $group->title(), $description), $origin);
         }
     }
 }

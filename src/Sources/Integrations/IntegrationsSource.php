@@ -126,7 +126,7 @@ final readonly class IntegrationsSource implements Source
             $integration?->addConfigKey("services.{$key}");
         }
 
-        $this->matchRouteGroups($integrations);
+        $this->matchRouteGroups($integrations, $packages);
         $this->matchListeners($integrations);
 
         foreach ($this->appDirectories() as $namespace => $name) {
@@ -136,13 +136,20 @@ final readonly class IntegrationsSource implements Source
         return $integrations->all();
     }
 
-    private function matchRouteGroups(IntegrationSet $integrations): void
+    /**
+     * @param  array<string, string>  $packages  package → integration title
+     */
+    private function matchRouteGroups(IntegrationSet $integrations, array $packages): void
     {
         if ($this->config->get('mercalli.sources.routes') !== true) {
             return;
         }
 
         foreach ($this->routeGroups->all() as $group) {
+            if ($group->package !== null && isset($packages[$group->package])) {
+                $integrations->existing($packages[$group->package])?->addRouteGroup($group->id());
+            }
+
             foreach (array_unique([strtolower($group->segment), ...$group->namespaceSegments()]) as $name) {
                 $integrations->named($name)?->addRouteGroup($group->id());
             }

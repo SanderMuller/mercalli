@@ -10,15 +10,21 @@ final readonly class RouteGroup
 
     /**
      * @param  list<string>  $controllers  controller classes of the routes, sorted
+     * @param  string|null  $package  the package that registers the routes; host and segment are then empty
      */
     public function __construct(
         public ?string $host,
         public string $segment,
         public array $controllers,
+        public ?string $package = null,
     ) {}
 
     public function id(): string
     {
+        if ($this->package !== null) {
+            return Id::child(self::PARENT, "package_{$this->package}");
+        }
+
         $name = $this->segment === '' ? 'root' : $this->segment;
 
         return Id::child(self::PARENT, $this->host === null ? $name : "{$this->host}_{$name}");
@@ -26,6 +32,10 @@ final readonly class RouteGroup
 
     public function title(): string
     {
+        if ($this->package !== null) {
+            return $this->package;
+        }
+
         return ($this->host ?? '') . '/' . $this->segment;
     }
 

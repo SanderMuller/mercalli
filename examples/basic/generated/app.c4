@@ -5,7 +5,7 @@ model {
       technology 'Laravel'
       description 'The code of the app: entry points, jobs, commands and integrations.'
       http = component 'HTTP entry points' {
-        description 'Route groups by host and first URI segment.'
+        description 'Route groups by host and first URI segment, and by package for package routes.'
         api_example_com_v2 = component 'api.example.com/v2' {
           description 'Routes under api.example.com/v2.'
         }

@@ -4,6 +4,7 @@ namespace SanderMuller\Mercalli\Tests\Feature\Sources;
 
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use SanderMuller\Mercalli\Tests\TestCase;
 
 final class RoutesSourceTest extends TestCase
@@ -38,6 +39,59 @@ final class RoutesSourceTest extends TestCase
         $this->assertStringContainsString("api_example_com_lti = component 'api.example.com/lti'", $app);
         $this->assertStringNotContainsString('launch', $app);
         $this->assertStringNotContainsString('Controller', $app);
+    }
+
+    public function test_routes_of_a_package_are_grouped_by_package_name_and_never_by_uri(): void
+    {
+        Route::get('livewire-4aeeedbb/update', Str::random(...));
+        Route::get('storage/{path}', Str::random(...));
+        Route::get('shops', 'App\Http\Controllers\ShopController@index');
+        Route::get('shops/flux.js', Str::random(...));
+        Route::get('docs', static fn (): string => 'declared by the app');
+        Route::domain('laravel')->get('framework', 'App\Http\Controllers\FrameworkController@show');
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $app = $this->generated('app.c4');
+
+        $this->assertStringContainsString("package_laravel_framework = component 'laravel/framework'", $app);
+        $this->assertStringContainsString("laravel_framework = component 'laravel/framework'", $app);
+        $this->assertStringContainsString('Routes that the laravel/framework package registers.', $app);
+        $this->assertStringNotContainsString('livewire', $app);
+        $this->assertStringNotContainsString('storage', $app);
+        $this->assertStringContainsString("shops = component '/shops'", $app);
+        $this->assertStringContainsString("docs = component '/docs'", $app);
+    }
+
+    public function test_cached_routes_stop_the_run_with_a_clear_message(): void
+    {
+        Route::get('storage/{path}', ['uses' => 'O:47:"Laravel\SerializableClosure\SerializableClosure":0:{}']);
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('The routes are cached (route:cache). Run route:clear first')
+            ->assertFailed();
+    }
+
+    public function test_routes_of_a_dev_package_are_left_out(): void
+    {
+        Route::get('_testbench/setup', 'Orchestra\Testbench\TestCase@setUp');
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('the app has no routes')
+            ->assertSuccessful();
+    }
+
+    public function test_view_redirect_and_livewire_page_routes_stay_app_routes(): void
+    {
+        Route::view('pricing', 'welcome');
+        Route::redirect('settings', 'settings/profile');
+        Route::get('dashboard', ['uses' => Str::class . '@random', 'livewire_component' => 'App\Livewire\Dashboard']);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $app = $this->generated('app.c4');
+
+        $this->assertStringContainsString("pricing = component '/pricing'", $app);
+        $this->assertStringContainsString("settings = component '/settings'", $app);
+        $this->assertStringContainsString("dashboard = component '/dashboard'", $app);
     }
 
     public function test_a_new_route_inside_a_group_gives_no_drift(): void

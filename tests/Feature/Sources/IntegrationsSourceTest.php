@@ -5,6 +5,7 @@ namespace SanderMuller\Mercalli\Tests\Feature\Sources;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use SanderMuller\Mercalli\Tests\TestCase;
 
 final class IntegrationsSourceTest extends TestCase
@@ -40,6 +41,17 @@ final class IntegrationsSourceTest extends TestCase
         $this->assertStringContainsString("gen.integrations.saml -> gen.app.http.saml 'calls'", $integrations);
         $this->assertStringContainsString("gen.app -> gen.integrations.saml 'uses'", $this->generated('app.c4') . $integrations);
         $this->assertStringNotContainsString('5.2.1', $integrations);
+    }
+
+    public function test_routes_of_an_integration_package_are_called_by_that_integration(): void
+    {
+        $this->project(['composer.lock' => $this->lock(['laravel/framework' => '12.0.0'])]);
+        config()->set('mercalli.integrations', ['laravel/framework' => 'Payments']);
+        Route::post('payments/webhook', Str::random(...));
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertStringContainsString("gen.integrations.payments -> gen.app.http.package_laravel_framework 'calls'", $this->generated('integrations.c4'));
     }
 
     public function test_an_invalid_composer_lock_stops_the_run_and_keeps_the_last_output(): void

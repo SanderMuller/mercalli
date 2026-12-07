@@ -40,7 +40,8 @@ return [
     /*
     | The cloud source reads one Laravel Cloud environment through the Cloud CLI (laravel/cloud-cli,
     | logged in with `cloud auth`). Use the environment ID (env-…): `cloud environment:list --json`
-    | lists them. Set `binary` to the full path when `cloud` is not on the PATH of PHP.
+    | lists them. Set `binary` to the full path when `cloud` is not on the PATH of PHP. With API
+    | tokens for more than one organization, run `cloud repo:config` in the project root first.
     */
     'cloud' => [
         'environment' => null,
