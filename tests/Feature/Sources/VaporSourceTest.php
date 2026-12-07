@@ -118,6 +118,35 @@ final class VaporSourceTest extends TestCase
         $this->assertStringContainsString('instanceOf gen.vapor.dynamodb', $environments[1]);
     }
 
+    public function test_the_storage_bucket_is_separate_from_the_asset_bucket(): void
+    {
+        $this->project(['vapor.yml' => "environments:\n  production:\n    storage: app-uploads\n  staging:\n    memory: 512\n"]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $vapor = $this->generated('vapor.c4');
+        $environments = explode('staging = environment', $vapor);
+
+        $this->assertStringContainsString("buckets 'production: app-uploads'", $vapor);
+        $this->assertStringContainsString("gen.vapor.cloudfront -> gen.vapor.assets 'serves assets from'", $vapor);
+        $this->assertStringContainsString("gen.vapor.deployer -> gen.vapor.assets 'upload the release assets'", $vapor);
+        $this->assertStringContainsString('instanceOf gen.vapor.s3', $environments[0]);
+        $this->assertStringContainsString('instanceOf gen.vapor.assets', $environments[0]);
+        $this->assertStringNotContainsString('instanceOf gen.vapor.s3', $environments[1]);
+        $this->assertStringContainsString('instanceOf gen.vapor.assets', $environments[1]);
+    }
+
+    public function test_tmp_storage_sizes_reach_their_function(): void
+    {
+        $this->project(['vapor.yml' => "environments:\n  production:\n    tmp-storage: 1024\n    cli-tmp-storage: 2048\n    queue-tmp-storage: 4096\n"]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $vapor = $this->generated('vapor.c4');
+
+        $this->assertMatchesRegularExpression("/http_lambda = component[^}]*tmpStorage '1024 MB'/s", $vapor);
+        $this->assertMatchesRegularExpression("/cli_lambda = component[^}]*tmpStorage '2048 MB'/s", $vapor);
+        $this->assertMatchesRegularExpression("/queue_lambda = component[^}]*tmpStorage '4096 MB'/s", $vapor);
+    }
+
     public function test_two_queues_with_the_same_id_stop_the_run_and_name_both(): void
     {
         $this->project(['vapor.yml' => "environments:\n  production:\n    queues: ['ai chat', ai_chat]\n"]);

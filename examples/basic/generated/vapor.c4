@@ -13,6 +13,11 @@ model {
           firewall 'production: rate limit 1000, 2 bot-control rules'
         }
       }
+      assets = storage 'Asset bucket' {
+        #incident-storage
+        technology 'AWS S3'
+        description 'The public files of each release, which the deploy uploads and CloudFront serves.'
+      }
       cache = database 'Cache cluster' {
         #incident-cache
         technology 'AWS ElastiCache'
@@ -76,12 +81,16 @@ model {
         description 'Runs queued jobs that SQS delivers.'
         metadata {
           timeout 'production: 900 s'
+          tmpStorage 'production: 4096 MB'
         }
       }
-      s3 = storage 'S3' {
+      s3 = storage 'Storage bucket' {
         #incident-storage
         technology 'AWS S3'
-        description 'Asset files of each release and the app storage disks.'
+        description 'The bucket that `storage:` in vapor.yml names: uploads through Vapor.store() and the s3 disk. Present only in the environments that declare it.'
+        metadata {
+          buckets 'production: sample-production-storage'
+        }
       }
       scheduler = component 'Scheduler' {
         #incident-scheduler
@@ -114,10 +123,10 @@ model {
   gen.vapor.cli_lambda -> gen.app 'runs commands'
   gen.vapor.cli_lambda -> gen.vapor.database 'reads/writes, runs migrations'
   gen.vapor.cli_lambda -> gen.vapor.sqs 'dispatches jobs'
-  gen.vapor.cloudfront -> gen.vapor.s3 'serves assets from'
+  gen.vapor.cloudfront -> gen.vapor.assets 'serves assets from'
+  gen.vapor.deployer -> gen.vapor.assets 'uploads assets'
   gen.vapor.deployer -> gen.vapor.cli_lambda 'runs deploy hooks'
   gen.vapor.deployer -> gen.vapor.http_lambda 'activates the release'
-  gen.vapor.deployer -> gen.vapor.s3 'uploads assets'
   gen.vapor.http_lambda -> gen.app 'runs HTTP requests'
   gen.vapor.http_lambda -> gen.vapor.cache 'reads/writes'
   gen.vapor.http_lambda -> gen.vapor.database 'reads/writes'
@@ -128,6 +137,7 @@ model {
   gen.vapor.queue_lambda -> gen.vapor.cache 'reads/writes'
   gen.vapor.queue_lambda -> gen.vapor.database 'reads/writes'
   gen.vapor.queue_lambda -> gen.vapor.dynamodb 'reads/writes'
+  gen.vapor.queue_lambda -> gen.vapor.s3 'reads/writes files'
   gen.vapor.queue_lambda -> gen.vapor.sqs 'releases jobs for retry'
   gen.vapor.scheduler -> gen.vapor.cli_lambda 'runs schedule:run'
   gen.vapor.sqs -> gen.vapor.queue_lambda 'delivers jobs'
@@ -146,8 +156,10 @@ deployment {
           firewall 'rate limit 1000, 2 bot-control rules'
           memory '1024 MB'
           queueTimeout '900 s'
+          queueTmpStorage '4096 MB'
           queues 'production_default, production_mail'
           runtime 'docker-arm'
+          storage 'sample-production-storage'
           timeout '30 s'
         }
         instanceOf gen.app
@@ -159,8 +171,9 @@ deployment {
         instanceOf gen.vapor.sqs
         instanceOf gen.vapor.database
         instanceOf gen.vapor.cache
-        instanceOf gen.vapor.dynamodb
         instanceOf gen.vapor.s3
+        instanceOf gen.vapor.dynamodb
+        instanceOf gen.vapor.assets
         instanceOf gen.vapor.cloudfront
       }
       staging = environment 'staging' {
@@ -180,7 +193,7 @@ deployment {
         instanceOf gen.vapor.sqs
         instanceOf gen.vapor.database
         instanceOf gen.vapor.dynamodb
-        instanceOf gen.vapor.s3
+        instanceOf gen.vapor.assets
         instanceOf gen.vapor.cloudfront
       }
     }
@@ -198,7 +211,7 @@ views {
   }
   dynamic view gen_flow_vapor_deployment {
     title 'Flow: deployment on Vapor (production hooks)'
-    gen.vapor.deployer -> gen.vapor.s3 'upload the release assets'
+    gen.vapor.deployer -> gen.vapor.assets 'upload the release assets'
     gen.vapor.deployer -> gen.vapor.cli_lambda 'deploy hook: migrate' {
       notes 'Hooks run on the new release before it is active. A failing hook stops the deploy; earlier hooks are not rolled back.'
     }

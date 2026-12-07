@@ -25,6 +25,9 @@ final readonly class VaporManifest
         'runtime' => ['runtime', ''],
         'network' => ['network', ''],
         'gateway-version' => ['gatewayVersion', ''],
+        'tmp-storage' => ['tmpStorage', ' MB'],
+        'cli-tmp-storage' => ['cliTmpStorage', ' MB'],
+        'queue-tmp-storage' => ['queueTmpStorage', ' MB'],
     ];
 
     /**

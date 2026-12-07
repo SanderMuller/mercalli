@@ -100,9 +100,9 @@ final readonly class VaporSource implements Source
     {
         $id = self::ID;
         $entries = [
-            "{$id}.http_lambda" => ['memory' => $this->setting('memory'), 'timeout' => $this->setting('timeout'), 'concurrency' => $this->setting('concurrency'), 'runtime' => $this->setting('runtime')],
-            "{$id}.queue_lambda" => ['memory' => $this->setting('queueMemory'), 'timeout' => $this->setting('queueTimeout'), 'concurrency' => $this->setting('queueConcurrency')],
-            "{$id}.cli_lambda" => ['memory' => $this->setting('cliMemory'), 'timeout' => $this->setting('cliTimeout')],
+            "{$id}.http_lambda" => ['memory' => $this->setting('memory'), 'timeout' => $this->setting('timeout'), 'concurrency' => $this->setting('concurrency'), 'runtime' => $this->setting('runtime'), 'tmpStorage' => $this->setting('tmpStorage')],
+            "{$id}.queue_lambda" => ['memory' => $this->setting('queueMemory'), 'timeout' => $this->setting('queueTimeout'), 'concurrency' => $this->setting('queueConcurrency'), 'tmpStorage' => $this->setting('queueTmpStorage')],
+            "{$id}.cli_lambda" => ['memory' => $this->setting('cliMemory'), 'timeout' => $this->setting('cliTimeout'), 'tmpStorage' => $this->setting('cliTmpStorage')],
             "{$id}.api_gateway" => ['domains' => static fn (VaporEnvironment $environment): ?string => $environment->domains === [] ? null : implode(', ', $environment->domains), 'firewall' => static fn (VaporEnvironment $environment): ?string => $environment->firewall],
             "{$id}.database" => ['names' => static fn (VaporEnvironment $environment): ?string => $environment->database],
             "{$id}.cache" => ['names' => static fn (VaporEnvironment $environment): ?string => $environment->cache],
@@ -134,20 +134,7 @@ final readonly class VaporSource implements Source
      */
     private function deployments(ArchitectureBuilder $builder, array $environments): void
     {
-        $id = self::ID;
-
         foreach ($environments as $environment) {
-            $instances = array_values(array_filter([
-                'gen.app', "{$id}.api_gateway", "{$id}.http_lambda",
-                $environment->hasQueues ? "{$id}.queue_lambda" : null,
-                "{$id}.cli_lambda",
-                $environment->hasScheduler ? "{$id}.scheduler" : null,
-                $environment->hasQueues ? "{$id}.sqs" : null,
-                $environment->database !== null ? "{$id}.database" : null,
-                $environment->cache !== null ? "{$id}.cache" : null,
-                "{$id}.dynamodb", "{$id}.s3", "{$id}.cloudfront",
-            ]));
-
             $metadata = $environment->settings;
 
             foreach (['database' => $environment->database, 'cache' => $environment->cache, 'storage' => $environment->storage, 'firewall' => $environment->firewall] as $key => $value) {
@@ -165,8 +152,28 @@ final readonly class VaporSource implements Source
             }
 
             ksort($metadata);
-            $builder->environment(new DeploymentEnvironment('vapor', $environment->name, $instances, $metadata), Origin::source('vapor'));
+            $builder->environment(new DeploymentEnvironment('vapor', $environment->name, $this->instances($environment), $metadata), Origin::source('vapor'));
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function instances(VaporEnvironment $environment): array
+    {
+        $id = self::ID;
+
+        return array_values(array_filter([
+            'gen.app', "{$id}.api_gateway", "{$id}.http_lambda",
+            $environment->hasQueues ? "{$id}.queue_lambda" : null,
+            "{$id}.cli_lambda",
+            $environment->hasScheduler ? "{$id}.scheduler" : null,
+            $environment->hasQueues ? "{$id}.sqs" : null,
+            $environment->database !== null ? "{$id}.database" : null,
+            $environment->cache !== null ? "{$id}.cache" : null,
+            $environment->storage !== null ? "{$id}.s3" : null,
+            "{$id}.dynamodb", "{$id}.assets", "{$id}.cloudfront",
+        ]));
     }
 
     /**
@@ -184,7 +191,7 @@ final readonly class VaporSource implements Source
         $id = self::ID;
         $timeout = $environment->setting('cliTimeout') ?? 'the CLI timeout';
 
-        $steps = [new FlowStep("{$id}.deployer", "{$id}.s3", 'upload the release assets')];
+        $steps = [new FlowStep("{$id}.deployer", "{$id}.assets", 'upload the release assets')];
 
         foreach ($environment->deployHooks as $index => $hook) {
             $steps[] = new FlowStep("{$id}.deployer", "{$id}.cli_lambda", "deploy hook: {$hook}", $index === 0

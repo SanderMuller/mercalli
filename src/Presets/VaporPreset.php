@@ -59,7 +59,8 @@ final readonly class VaporPreset implements Preset
             new Element("{$id}.database", 'database', 'Database', 'Relational database of the app.', 'AWS RDS', ['incident-database', 'incident-migration']),
             new Element("{$id}.cache", 'database', 'Cache cluster', 'The cache cluster that `cache:` in vapor.yml attaches. Present only in the environments that declare it.', 'AWS ElastiCache', ['incident-cache']),
             new Element("{$id}.dynamodb", 'database', 'DynamoDB cache table', 'Vapor configures the dynamodb cache store on every environment. The default cache store decides whether the app and its locks use this table or the cache cluster.', 'AWS DynamoDB', ['incident-cache']),
-            new Element("{$id}.s3", 'storage', 'S3', 'Asset files of each release and the app storage disks.', 'AWS S3', ['incident-storage']),
+            new Element("{$id}.s3", 'storage', 'Storage bucket', 'The bucket that `storage:` in vapor.yml names: uploads through Vapor.store() and the s3 disk. Present only in the environments that declare it.', 'AWS S3', ['incident-storage']),
+            new Element("{$id}.assets", 'storage', 'Asset bucket', 'The public files of each release, which the deploy uploads and CloudFront serves.', 'AWS S3', ['incident-storage']),
             new Element("{$id}.cloudfront", 'component', 'CloudFront', 'Serves the release assets.', 'AWS CloudFront', ['incident-storage']),
             new Element("{$id}.deployer", 'component', 'Vapor deployment', 'Builds the release, uploads assets, runs deploy hooks and activates the release.', 'Vapor CLI and Vapor', ['incident-deploy']),
         ];
@@ -83,11 +84,12 @@ final readonly class VaporPreset implements Preset
             ->relation("{$id}.queue_lambda", "{$id}.cache", 'reads/writes')
             ->relation("{$id}.queue_lambda", "{$id}.dynamodb", 'reads/writes')
             ->relation("{$id}.queue_lambda", "{$id}.sqs", 'releases jobs for retry')
+            ->relation("{$id}.queue_lambda", "{$id}.s3", 'reads/writes files')
             ->relation("{$id}.scheduler", "{$id}.cli_lambda", 'runs schedule:run')
             ->relation("{$id}.cli_lambda", "{$id}.database", 'reads/writes, runs migrations')
             ->relation("{$id}.cli_lambda", "{$id}.sqs", 'dispatches jobs')
-            ->relation("{$id}.cloudfront", "{$id}.s3", 'serves assets from')
-            ->relation("{$id}.deployer", "{$id}.s3", 'uploads assets')
+            ->relation("{$id}.cloudfront", "{$id}.assets", 'serves assets from')
+            ->relation("{$id}.deployer", "{$id}.assets", 'uploads assets')
             ->relation("{$id}.deployer", "{$id}.cli_lambda", 'runs deploy hooks')
             ->relation("{$id}.deployer", "{$id}.http_lambda", 'activates the release');
 
@@ -95,7 +97,7 @@ final readonly class VaporPreset implements Preset
             ->platform('vapor', 'Vapor')
             ->environment(new DeploymentEnvironment('vapor', 'production', [
                 'gen.app', "{$id}.api_gateway", "{$id}.http_lambda", "{$id}.queue_lambda", "{$id}.cli_lambda",
-                "{$id}.scheduler", "{$id}.sqs", "{$id}.database", "{$id}.cache", "{$id}.dynamodb", "{$id}.s3", "{$id}.cloudfront",
+                "{$id}.scheduler", "{$id}.sqs", "{$id}.database", "{$id}.cache", "{$id}.dynamodb", "{$id}.s3", "{$id}.assets", "{$id}.cloudfront",
             ]), $origin);
 
         foreach ($this->flows() as $flow) {
@@ -131,7 +133,7 @@ final readonly class VaporPreset implements Preset
                 new FlowStep("{$id}.cli_lambda", "{$id}.sqs", 'dispatch queued tasks'),
             ]),
             new Flow('deployment', 'vapor', 'Flow: deployment on Vapor', [
-                new FlowStep("{$id}.deployer", "{$id}.s3", 'upload the release assets'),
+                new FlowStep("{$id}.deployer", "{$id}.assets", 'upload the release assets'),
                 new FlowStep("{$id}.deployer", "{$id}.cli_lambda", 'run deploy hooks', 'Hooks run on the new release before it is active. A failing hook stops the deploy; earlier hooks are not rolled back.'),
                 new FlowStep("{$id}.deployer", "{$id}.http_lambda", 'activate the release', 'Risk: requests of the old release are still in flight against the new schema.'),
             ]),

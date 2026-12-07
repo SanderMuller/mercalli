@@ -11,6 +11,8 @@ environments:
     runtime: docker-arm
     database: production-aurora
     cache: production-cache
+    storage: sample-production-storage
+    queue-tmp-storage: 4096
     domain: app.example.com
     queues:
       - production_default
