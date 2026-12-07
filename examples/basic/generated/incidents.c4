@@ -136,7 +136,7 @@ views {
   view gen_incident_cache_vapor {
     title 'Incident: Cache — AWS via Vapor'
     include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
-    style gen.vapor.cache {
+    style gen.vapor.cache, gen.vapor.dynamodb {
       color red
     }
     style element.tag = #incident-cache {

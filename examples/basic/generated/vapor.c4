@@ -13,10 +13,10 @@ model {
           firewall 'production: rate limit 1000, 2 bot-control rules'
         }
       }
-      cache = database 'Cache' {
+      cache = database 'Cache cluster' {
         #incident-cache
-        technology 'DynamoDB or ElastiCache'
-        description 'Cache, locks and sessions.'
+        technology 'AWS ElastiCache'
+        description 'The cache cluster that `cache:` in vapor.yml attaches. Present only in the environments that declare it.'
         metadata {
           names 'production: production-cache'
         }
@@ -54,6 +54,11 @@ model {
           buildSteps 'production: composer, event:cache · staging: composer'
           deployHooks 'production: migrate, deployment:successful · staging: migrate'
         }
+      }
+      dynamodb = database 'DynamoDB cache table' {
+        #incident-cache
+        technology 'AWS DynamoDB'
+        description 'Vapor configures the dynamodb cache store on every environment. The default cache store decides whether the app and its locks use this table or the cache cluster.'
       }
       http_lambda = component 'HTTP function' {
         #incident-compute #incident-timeout
@@ -116,11 +121,13 @@ model {
   gen.vapor.http_lambda -> gen.app 'runs HTTP requests'
   gen.vapor.http_lambda -> gen.vapor.cache 'reads/writes'
   gen.vapor.http_lambda -> gen.vapor.database 'reads/writes'
+  gen.vapor.http_lambda -> gen.vapor.dynamodb 'reads/writes'
   gen.vapor.http_lambda -> gen.vapor.s3 'reads/writes files'
   gen.vapor.http_lambda -> gen.vapor.sqs 'dispatches jobs'
   gen.vapor.queue_lambda -> gen.app 'runs jobs'
   gen.vapor.queue_lambda -> gen.vapor.cache 'reads/writes'
   gen.vapor.queue_lambda -> gen.vapor.database 'reads/writes'
+  gen.vapor.queue_lambda -> gen.vapor.dynamodb 'reads/writes'
   gen.vapor.queue_lambda -> gen.vapor.sqs 'releases jobs for retry'
   gen.vapor.scheduler -> gen.vapor.cli_lambda 'runs schedule:run'
   gen.vapor.sqs -> gen.vapor.queue_lambda 'delivers jobs'
@@ -152,6 +159,7 @@ deployment {
         instanceOf gen.vapor.sqs
         instanceOf gen.vapor.database
         instanceOf gen.vapor.cache
+        instanceOf gen.vapor.dynamodb
         instanceOf gen.vapor.s3
         instanceOf gen.vapor.cloudfront
       }
@@ -171,6 +179,7 @@ deployment {
         instanceOf gen.vapor.cli_lambda
         instanceOf gen.vapor.sqs
         instanceOf gen.vapor.database
+        instanceOf gen.vapor.dynamodb
         instanceOf gen.vapor.s3
         instanceOf gen.vapor.cloudfront
       }
@@ -210,7 +219,9 @@ views {
     gen.vapor.http_lambda -> gen.vapor.database 'query' {
       notes 'Risk: connection limit and slow queries.'
     }
-    gen.vapor.http_lambda -> gen.vapor.cache 'read/write cache'
+    gen.vapor.http_lambda -> gen.vapor.cache 'read/write cache' {
+      notes 'In an environment without a cache cluster, the default cache store decides: the DynamoDB cache table or a local store.'
+    }
     gen.vapor.http_lambda -> gen.vapor.sqs 'dispatch a job'
   }
   dynamic view gen_flow_vapor_queue_job {

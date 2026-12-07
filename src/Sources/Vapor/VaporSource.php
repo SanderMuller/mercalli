@@ -145,7 +145,7 @@ final readonly class VaporSource implements Source
                 $environment->hasQueues ? "{$id}.sqs" : null,
                 $environment->database !== null ? "{$id}.database" : null,
                 $environment->cache !== null ? "{$id}.cache" : null,
-                "{$id}.s3", "{$id}.cloudfront",
+                "{$id}.dynamodb", "{$id}.s3", "{$id}.cloudfront",
             ]));
 
             $metadata = $environment->settings;

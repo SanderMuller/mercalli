@@ -105,6 +105,19 @@ final class VaporSourceTest extends TestCase
         $this->assertStringNotContainsString('instanceOf gen.vapor.queue_lambda', $vapor);
     }
 
+    public function test_every_environment_has_the_dynamodb_cache_table_and_only_a_declared_cache_cluster(): void
+    {
+        $this->project(['vapor.yml' => "environments:\n  production:\n    cache: production-cache\n  staging:\n    memory: 512\n"]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $environments = explode('staging = environment', $this->generated('vapor.c4'));
+
+        $this->assertStringContainsString('instanceOf gen.vapor.cache', $environments[0]);
+        $this->assertStringContainsString('instanceOf gen.vapor.dynamodb', $environments[0]);
+        $this->assertStringNotContainsString('instanceOf gen.vapor.cache', $environments[1]);
+        $this->assertStringContainsString('instanceOf gen.vapor.dynamodb', $environments[1]);
+    }
+
     public function test_two_queues_with_the_same_id_stop_the_run_and_name_both(): void
     {
         $this->project(['vapor.yml' => "environments:\n  production:\n    queues: ['ai chat', ai_chat]\n"]);

@@ -57,7 +57,8 @@ final readonly class VaporPreset implements Preset
             new Element("{$id}.scheduler", 'component', 'Scheduler', 'Invokes the CLI function every minute to run schedule:run.', 'AWS EventBridge', ['incident-scheduler']),
             new Element("{$id}.sqs", 'queue', 'SQS', 'Queues the jobs that the app dispatches.', 'AWS SQS', ['incident-queue']),
             new Element("{$id}.database", 'database', 'Database', 'Relational database of the app.', 'AWS RDS', ['incident-database', 'incident-migration']),
-            new Element("{$id}.cache", 'database', 'Cache', 'Cache, locks and sessions.', 'DynamoDB or ElastiCache', ['incident-cache']),
+            new Element("{$id}.cache", 'database', 'Cache cluster', 'The cache cluster that `cache:` in vapor.yml attaches. Present only in the environments that declare it.', 'AWS ElastiCache', ['incident-cache']),
+            new Element("{$id}.dynamodb", 'database', 'DynamoDB cache table', 'Vapor configures the dynamodb cache store on every environment. The default cache store decides whether the app and its locks use this table or the cache cluster.', 'AWS DynamoDB', ['incident-cache']),
             new Element("{$id}.s3", 'storage', 'S3', 'Asset files of each release and the app storage disks.', 'AWS S3', ['incident-storage']),
             new Element("{$id}.cloudfront", 'component', 'CloudFront', 'Serves the release assets.', 'AWS CloudFront', ['incident-storage']),
             new Element("{$id}.deployer", 'component', 'Vapor deployment', 'Builds the release, uploads assets, runs deploy hooks and activates the release.', 'Vapor CLI and Vapor', ['incident-deploy']),
@@ -74,11 +75,13 @@ final readonly class VaporPreset implements Preset
             ->relation("{$id}.cli_lambda", 'gen.app', 'runs commands')
             ->relation("{$id}.http_lambda", "{$id}.database", 'reads/writes')
             ->relation("{$id}.http_lambda", "{$id}.cache", 'reads/writes')
+            ->relation("{$id}.http_lambda", "{$id}.dynamodb", 'reads/writes')
             ->relation("{$id}.http_lambda", "{$id}.s3", 'reads/writes files')
             ->relation("{$id}.http_lambda", "{$id}.sqs", 'dispatches jobs')
             ->relation("{$id}.sqs", "{$id}.queue_lambda", 'delivers jobs')
             ->relation("{$id}.queue_lambda", "{$id}.database", 'reads/writes')
             ->relation("{$id}.queue_lambda", "{$id}.cache", 'reads/writes')
+            ->relation("{$id}.queue_lambda", "{$id}.dynamodb", 'reads/writes')
             ->relation("{$id}.queue_lambda", "{$id}.sqs", 'releases jobs for retry')
             ->relation("{$id}.scheduler", "{$id}.cli_lambda", 'runs schedule:run')
             ->relation("{$id}.cli_lambda", "{$id}.database", 'reads/writes, runs migrations')
@@ -92,7 +95,7 @@ final readonly class VaporPreset implements Preset
             ->platform('vapor', 'Vapor')
             ->environment(new DeploymentEnvironment('vapor', 'production', [
                 'gen.app', "{$id}.api_gateway", "{$id}.http_lambda", "{$id}.queue_lambda", "{$id}.cli_lambda",
-                "{$id}.scheduler", "{$id}.sqs", "{$id}.database", "{$id}.cache", "{$id}.s3", "{$id}.cloudfront",
+                "{$id}.scheduler", "{$id}.sqs", "{$id}.database", "{$id}.cache", "{$id}.dynamodb", "{$id}.s3", "{$id}.cloudfront",
             ]), $origin);
 
         foreach ($this->flows() as $flow) {
@@ -112,7 +115,7 @@ final readonly class VaporPreset implements Preset
                 new FlowStep("{$id}.api_gateway", "{$id}.http_lambda", 'invoke', 'Risk: API Gateway stops waiting after 29 seconds; the function timeout comes from vapor.yml.'),
                 new FlowStep("{$id}.http_lambda", 'gen.app', 'handle the request'),
                 new FlowStep("{$id}.http_lambda", "{$id}.database", 'query', 'Risk: connection limit and slow queries.'),
-                new FlowStep("{$id}.http_lambda", "{$id}.cache", 'read/write cache'),
+                new FlowStep("{$id}.http_lambda", "{$id}.cache", 'read/write cache', 'In an environment without a cache cluster, the default cache store decides: the DynamoDB cache table or a local store.'),
                 new FlowStep("{$id}.http_lambda", "{$id}.sqs", 'dispatch a job'),
             ]),
             new Flow('queue_job', 'vapor', 'Flow: queued job on Vapor', [
