@@ -12,6 +12,7 @@ final readonly class RouteGroup
     public const string PACKAGES = self::PARENT . '.packages';
 
     /**
+     * @param  string|null  $host  the first label of the route domain (see hostLabel())
      * @param  list<string>  $controllers  controller classes of the routes, sorted
      * @param  string|null  $package  the package that registers the routes; host and segment are then empty
      */
@@ -30,7 +31,27 @@ final readonly class RouteGroup
 
         $name = $this->segment === '' ? 'root' : $this->segment;
 
-        return Id::child(self::PARENT, $this->host === null ? $name : "{$this->host}_{$name}");
+        return Id::child($this->host === null ? self::PARENT : self::hostId($this->host), $name);
+    }
+
+    /**
+     * The first label of a route domain (`api.example.com` → `api`). The rest of the domain
+     * usually comes from config, which differs per machine (`api.example.test` locally).
+     */
+    public static function hostLabel(string $domain): string
+    {
+        return explode('.', $domain)[0];
+    }
+
+    /** The element that holds the route groups of one host, so a multi-host app keeps a narrow HTTP view. */
+    public static function hostId(string $label): string
+    {
+        return Id::child(self::PARENT, "host_{$label}");
+    }
+
+    public static function hostTitle(string $label): string
+    {
+        return "{$label}.*";
     }
 
     public function title(): string
@@ -39,7 +60,7 @@ final readonly class RouteGroup
             return $this->package;
         }
 
-        return ($this->host ?? '') . '/' . $this->segment;
+        return ($this->host === null ? '' : self::hostTitle($this->host)) . '/' . $this->segment;
     }
 
     /**

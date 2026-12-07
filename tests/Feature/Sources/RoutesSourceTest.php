@@ -36,7 +36,8 @@ final class RoutesSourceTest extends TestCase
         $this->assertStringContainsString("http = component 'HTTP entry points'", $app);
         $this->assertStringContainsString("root = component '/'", $app);
         $this->assertStringContainsString("lti = component '/lti'", $app);
-        $this->assertStringContainsString("api_example_com_lti = component 'api.example.com/lti'", $app);
+        $this->assertMatchesRegularExpression("/host_api = component 'api\\.\\*' \\{.*?lti = component 'api\\.\\*\\/lti'/s", $app);
+        $this->assertStringNotContainsString('example.com', $app);
         $this->assertStringNotContainsString('launch', $app);
         $this->assertStringNotContainsString('Controller', $app);
     }
@@ -96,6 +97,19 @@ final class RoutesSourceTest extends TestCase
         $this->assertStringContainsString("dashboard = component '/dashboard'", $app);
     }
 
+    public function test_the_same_routes_on_another_base_domain_give_no_drift(): void
+    {
+        Route::domain('api.example.com')->get('v2/videos', 'App\Http\Controllers\Api\VideoController@index');
+        Route::domain('studio.example.com')->get('dashboard', 'App\Http\Controllers\DashboardController@index');
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        Route::setRoutes(new RouteCollection());
+        Route::domain('api.example.test')->get('v2/videos', 'App\Http\Controllers\Api\VideoController@index');
+        Route::domain('studio.example.test')->get('dashboard', 'App\Http\Controllers\DashboardController@index');
+
+        $this->command('mercalli:check')->assertSuccessful();
+    }
+
     public function test_a_new_route_inside_a_group_gives_no_drift(): void
     {
         Route::get('lti/launch', 'App\Http\Controllers\Lti\LaunchController@launch');
@@ -108,11 +122,11 @@ final class RoutesSourceTest extends TestCase
 
     public function test_two_groups_with_the_same_id_stop_the_run_and_name_both(): void
     {
-        Route::get('api.example.com_lti/x', 'App\Http\Controllers\Lti\XController@show');
-        Route::domain('api.example.com')->get('lti/y', 'App\Http\Controllers\Lti\YController@show');
+        Route::get('lti.v1/x', 'App\Http\Controllers\Lti\XController@show');
+        Route::get('lti_v1/y', 'App\Http\Controllers\Lti\YController@show');
 
         $this->command('mercalli:generate')
-            ->expectsOutputToContain('both give the ID gen.app.http.api_example_com_lti')
+            ->expectsOutputToContain('both give the ID gen.app.http.lti_v1')
             ->assertFailed();
     }
 

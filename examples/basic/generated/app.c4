@@ -24,9 +24,12 @@ model {
         }
       }
       http = component 'HTTP entry points' {
-        description 'Route groups by host and first URI segment, and by package for package routes.'
-        api_example_com_v2 = component 'api.example.com/v2' {
-          description 'Routes under api.example.com/v2.'
+        description 'Route groups by first URI segment, below their host when the route has a domain, and by package for package routes.'
+        host_api = component 'api.*' {
+          description 'Routes on the hosts whose name starts with api.'
+          v2 = component 'api.*/v2' {
+            description 'Routes under api.*/v2.'
+          }
         }
         lti = component '/lti' {
           description 'Routes under /lti.'
@@ -76,6 +79,10 @@ views {
   }
   view gen_app_http of gen.app.http {
     title 'HTTP entry points'
+    include *
+  }
+  view gen_app_http_host_api of gen.app.http.host_api {
+    title 'api.*'
     include *
   }
   view gen_app_scheduler of gen.app.scheduler {

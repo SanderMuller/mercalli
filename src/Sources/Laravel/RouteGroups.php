@@ -44,7 +44,7 @@ final readonly class RouteGroups
             }
 
             $host = $route->getDomain();
-            $host = $package === null && is_string($host) && $host !== '' ? $host : null;
+            $host = $package === null && is_string($host) && $host !== '' ? RouteGroup::hostLabel($host) : null;
             $segment = $package === null ? explode('/', trim($route->uri(), '/'))[0] : '';
             $key = $package === null ? ($host ?? '') . '/' . $segment : "package:{$package}";
 
