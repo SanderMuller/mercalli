@@ -90,7 +90,7 @@ model {
           checks 'Bucket and disk configuration; asset URL and CDN cache; bucket permissions and CORS rules.'
           whereToLook 'Object storage console; CDN logs; browser network tab; Sentry.'
           relatedFlows 'gen_flow_cloud_http_request, gen_flow_vapor_http_request, gen_flow_cloud_deployment, gen_flow_vapor_deployment'
-          highlightViews 'gen_incident_storage, gen_incident_storage_cloud, gen_incident_storage_vapor'
+          highlightViews 'gen_incident_storage, gen_incident_storage_app, gen_incident_storage_cloud, gen_incident_storage_vapor'
         }
       }
       timeout = incidentCategory 'Timeout' {
@@ -374,7 +374,17 @@ views {
     title 'Incident: Storage and CDN'
     include gen, gen.*, * -> gen.*, gen.* -> *, gen <-> *
     exclude gen.incidents
-    style gen.cloud, gen.vapor {
+    style gen.app, gen.cloud, gen.vapor {
+      color red
+    }
+    style element.tag = #incident-storage {
+      color red
+    }
+  }
+  view gen_incident_storage_app {
+    title 'Incident: Storage and CDN — Laravel app'
+    include gen.app, gen.app.*, * -> gen.app.*, gen.app.* -> *, gen.app <-> *
+    style gen.app.disks {
       color red
     }
     style element.tag = #incident-storage {
@@ -394,7 +404,7 @@ views {
   view gen_incident_storage_vapor {
     title 'Incident: Storage and CDN — AWS via Vapor'
     include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
-    style gen.vapor.cloudfront, gen.vapor.s3 {
+    style gen.vapor.assets, gen.vapor.cloudfront, gen.vapor.s3 {
       color red
     }
     style element.tag = #incident-storage {

@@ -31,6 +31,7 @@ return [
         'vapor' => true,
         'routes' => true,
         'schedule' => true,
+        'disks' => true,
         'events' => true,
         'integrations' => true,
         'brain' => false,

@@ -14,6 +14,7 @@ use SanderMuller\Mercalli\Sources\Brain\BrainSource;
 use SanderMuller\Mercalli\Sources\Brain\LaravelBrainGraph;
 use SanderMuller\Mercalli\Sources\Cloud\CloudSource;
 use SanderMuller\Mercalli\Sources\Integrations\IntegrationsSource;
+use SanderMuller\Mercalli\Sources\Laravel\DisksSource;
 use SanderMuller\Mercalli\Sources\Laravel\RoutesSource;
 use SanderMuller\Mercalli\Sources\Laravel\ScheduleSource;
 use SanderMuller\Mercalli\Sources\SourceRegistry;
@@ -47,6 +48,7 @@ final class MercalliServiceProvider extends PackageServiceProvider
             $registry->register('vapor', VaporSource::class);
             $registry->register('routes', RoutesSource::class);
             $registry->register('schedule', ScheduleSource::class);
+            $registry->register('disks', DisksSource::class);
             $registry->register('integrations', IntegrationsSource::class);
             $registry->register('brain', BrainSource::class);
             $registry->register('cloud', CloudSource::class);
