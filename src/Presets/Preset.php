@@ -18,4 +18,10 @@ interface Preset
     public function computeId(): string;
 
     public function databaseId(): string;
+
+    /** The DNS zone that points the domains at the entry, when the platform manages the DNS. */
+    public function dnsId(): ?string;
+
+    /** Runs after the sources: links the compute to the entry points that the sources found. */
+    public function linkEntryPoints(ArchitectureBuilder $builder): void;
 }

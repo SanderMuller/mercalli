@@ -24,6 +24,11 @@ model {
         technology 'Laravel Cloud database'
         description 'Relational database of the app.'
       }
+      deploy_trigger = component 'Deploy trigger' {
+        #incident-deploy
+        technology 'Laravel Cloud dashboard'
+        description 'Starts a deploy: the Deploy button in the Cloud dashboard, a push to the deploy branch when push-to-deploy is on, or a cloud deploy command in CI.'
+      }
       deployer = component 'Cloud deployment' {
         #incident-deploy #incident-migration
         technology 'Laravel Cloud'
@@ -52,15 +57,16 @@ model {
     }
   }
 
-  gen.cloud.app_compute -> gen.app 'runs HTTP requests'
+  gen.cloud.app_compute -> gen.app.http 'runs HTTP requests'
   gen.cloud.app_compute -> gen.cloud.bucket 'reads/writes files'
   gen.cloud.app_compute -> gen.cloud.cache 'reads/writes'
   gen.cloud.app_compute -> gen.cloud.database 'reads/writes'
   gen.cloud.app_compute -> gen.cloud.queue 'dispatches jobs'
+  gen.cloud.deploy_trigger -> gen.cloud.deployer 'starts the deploy'
   gen.cloud.deployer -> gen.cloud.app_compute 'moves traffic to the new release'
   gen.cloud.deployer -> gen.cloud.database 'runs deploy commands such as migrate'
   gen.cloud.edge -> gen.cloud.app_compute 'forwards requests'
-  gen.cloud.scheduler -> gen.app 'runs scheduled tasks'
+  gen.cloud.scheduler -> gen.app.scheduler 'runs scheduled tasks'
   gen.cloud.scheduler -> gen.cloud.queue 'dispatches queued tasks'
   gen.cloud.workers -> gen.app 'runs jobs'
   gen.cloud.workers -> gen.cloud.cache 'read/write'
@@ -93,6 +99,9 @@ views {
   }
   dynamic view gen_flow_cloud_deployment {
     title 'Flow: deployment on Laravel Cloud'
+    gen.cloud.deploy_trigger -> gen.cloud.deployer 'start the deploy' {
+      notes 'The deploy builds the commit of the deploy branch, not the local working tree.'
+    }
     gen.cloud.deployer -> gen.cloud.database 'run deploy commands' {
       notes 'Risk: a deploy command such as migrate runs against the live database before the new release gets traffic.'
     }
@@ -100,7 +109,7 @@ views {
   }
   dynamic view gen_flow_cloud_failover {
     title 'Flow: failover to the secondary hosting'
-    gen.vapor.api_gateway -> gen.cloud.edge 'switch traffic' {
+    gen.vapor.dns -> gen.cloud.edge 'switch traffic' {
       notes 'Risk: DNS TTL delays the switch; sessions and cache are not shared between the platforms.'
     }
     gen.cloud.edge -> gen.cloud.app_compute 'serve requests' {

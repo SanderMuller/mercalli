@@ -56,7 +56,7 @@ final class IncidentCatalogOutputTest extends TestCase
         $incidents = $this->generated('incidents.c4');
 
         $this->assertStringContainsString("highlightViews 'gen_incident_failover, gen_incident_failover_cloud, gen_incident_failover_vapor'", $incidents);
-        $this->assertStringContainsString("style gen.vapor.api_gateway {\n      color red", $incidents);
+        $this->assertStringContainsString("style gen.vapor.api_gateway, gen.vapor.dns {\n      color red", $incidents);
         $this->assertStringContainsString("style gen.cloud.edge {\n      color red", $incidents);
     }
 
@@ -93,7 +93,7 @@ final class IncidentCatalogOutputTest extends TestCase
 
     public function test_an_empty_catalog_writes_no_incident_file(): void
     {
-        config()->set('mercalli.incidents', array_fill_keys(['database', 'migration', 'deploy', 'compute', 'queue', 'scheduler', 'cache', 'storage', 'timeout'], false));
+        config()->set('mercalli.incidents', array_fill_keys(['ai', 'database', 'migration', 'deploy', 'compute', 'queue', 'scheduler', 'cache', 'storage', 'timeout'], false));
 
         $this->command('mercalli:generate')->assertSuccessful();
 

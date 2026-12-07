@@ -37,6 +37,10 @@ final readonly class RoutesSource implements Source
         $builder->element(new Element(RouteGroup::PARENT, 'component', 'HTTP entry points', 'Route groups by host and first URI segment, and by package for package routes.'), $origin);
 
         foreach ($this->groups->all() as $group) {
+            if ($group->package !== null && ! $builder->has(RouteGroup::PACKAGES)) {
+                $builder->element(new Element(RouteGroup::PACKAGES, 'component', 'Package routes', 'Routes that installed packages register, by package.'), $origin);
+            }
+
             $description = $group->package === null ? "Routes under {$group->title()}." : "Routes that the {$group->package} package registers.";
             $builder->element(new Element($group->id(), 'component', $group->title(), $description), $origin);
         }

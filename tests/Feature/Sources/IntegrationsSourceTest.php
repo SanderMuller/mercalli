@@ -38,8 +38,8 @@ final class IntegrationsSourceTest extends TestCase
         $this->assertSame(1, substr_count($integrations, '= system'));
         $this->assertStringContainsString("saml = system 'SAML'", $integrations);
         $this->assertStringContainsString("packages 'codegreencreative/laravel-samlidp'", $integrations);
-        $this->assertStringContainsString("gen.integrations.saml -> gen.app.http.saml 'calls'", $integrations);
-        $this->assertStringContainsString("gen.app -> gen.integrations.saml 'uses'", $this->generated('app.c4') . $integrations);
+        $this->assertStringContainsString("gen.integrations.identity.saml -> gen.app.http.saml 'calls'", $integrations);
+        $this->assertStringContainsString("gen.app -> gen.integrations.identity.saml 'uses'", $this->generated('app.c4') . $integrations);
         $this->assertStringNotContainsString('5.2.1', $integrations);
     }
 
@@ -51,7 +51,7 @@ final class IntegrationsSourceTest extends TestCase
 
         $this->command('mercalli:generate')->assertSuccessful();
 
-        $this->assertStringContainsString("gen.integrations.payments -> gen.app.http.package_laravel_framework 'calls'", $this->generated('integrations.c4'));
+        $this->assertStringContainsString("gen.integrations.other.payments -> gen.app.http.packages.laravel_framework 'calls'", $this->generated('integrations.c4'));
     }
 
     public function test_an_invalid_composer_lock_stops_the_run_and_keeps_the_last_output(): void
@@ -113,12 +113,12 @@ final class IntegrationsSourceTest extends TestCase
         $integrations = $this->generated('integrations.c4');
 
         $this->assertStringContainsString("openid_connect = system 'OpenID Connect'", $integrations);
-        $this->assertStringContainsString("gen.integrations.openid_connect -> gen.app.http.oidc 'calls'", $integrations);
+        $this->assertStringContainsString("gen.integrations.identity.openid_connect -> gen.app.http.oidc 'calls'", $integrations);
         $this->assertStringContainsString("lti = system 'LTI'", $integrations);
-        $this->assertStringContainsString("gen.integrations.lti -> gen.app.http.launch 'calls'", $integrations);
+        $this->assertStringContainsString("gen.integrations.learning.lti -> gen.app.http.launch 'calls'", $integrations);
         $this->assertStringContainsString("xapi = system 'xAPI'", $integrations);
         $this->assertStringContainsString("namespaces 'App\\\\Services\\\\Xapi'", $integrations);
-        $this->assertStringContainsString("assemblyai = system 'Assemblyai'", $integrations);
+        $this->assertStringContainsString("assemblyai = system 'AssemblyAI'", $integrations);
         $this->assertStringContainsString("configKeys 'services.assemblyai'", $integrations);
         $this->assertStringNotContainsString('postmark', $integrations);
         $this->assertStringNotContainsString('secret', $integrations);
@@ -146,6 +146,41 @@ final class IntegrationsSourceTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
 
         $this->assertStringContainsString("acme_lms = system 'Acme LMS'", $this->generated('integrations.c4'));
+    }
+
+    public function test_ai_sdk_providers_that_the_app_code_names_become_ai_integrations(): void
+    {
+        $this->project([
+            'composer.lock' => $this->lock([]),
+            'app/Ai/Agents/QuizAgent.php' => "<?php\nuse Laravel\\Ai\\Enums\\Lab;\n#[Provider(Lab::OpenAI)]\nfinal class QuizAgent { public function eu() { return [Lab::Mistral, Lab::OpenAICompatible]; } }",
+            'app/Support/Other.php' => "<?php\nfinal class Other { const X = 'Lab::Gemini'; }",
+        ]);
+        config()->set('services.openai', ['key' => 'openai-secret']);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $integrations = $this->generated('integrations.c4');
+
+        $this->assertStringContainsString("ai = container 'AI'", $integrations);
+        $this->assertMatchesRegularExpression("/openai = system 'OpenAI' \\{\\s+#incident-ai\\s+metadata \\{\\s+aiSdkProviders 'Lab::OpenAI'\\s+configKeys 'services.openai'/", $integrations);
+        $this->assertStringContainsString("mistral = system 'Mistral'", $integrations);
+        $this->assertStringContainsString("openai_compatible_endpoint = system 'OpenAI-compatible endpoint'", $integrations);
+        $this->assertStringNotContainsString('Gemini', $integrations);
+        $this->assertStringNotContainsString('openai-secret', $integrations);
+    }
+
+    public function test_known_vendors_get_their_category_name_and_incident_tag(): void
+    {
+        $this->project(['composer.lock' => $this->lock(['microsoft/azure-storage-blob' => '1.5.0'])]);
+        config()->set('services.elevenlabs', ['key' => 'x']);
+        config()->set('services.jw_player', ['key' => 'x']);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $integrations = $this->generated('integrations.c4');
+
+        $this->assertMatchesRegularExpression("/storage = container 'File storage' \\{\\s+azure_blob_storage = system 'Azure Blob Storage' \\{\\s+#incident-storage/", $integrations);
+        $this->assertMatchesRegularExpression("/elevenlabs = system 'ElevenLabs' \\{\\s+#incident-ai/", $integrations);
+        $this->assertStringContainsString("video = container 'Video platforms'", $integrations);
+        $this->assertStringContainsString("jw_player = system 'JW Player'", $integrations);
     }
 
     /**

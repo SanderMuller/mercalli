@@ -3,6 +3,16 @@ model {
   extend gen {
     incidents = container 'Incident categories' {
       description 'Pick the category that matches the symptoms; its highlight views show the affected parts.'
+      ai = incidentCategory 'AI providers' {
+        description 'Symptoms: AI feature fails, 429 rate limit, quota exceeded, insufficient credits, provider timeout, overloaded, invalid API key, model not found, content filter, empty or malformed structured output, transcription or text to speech fails.'
+        metadata {
+          incidentTag 'incident-ai'
+          checks 'Status page and rate limits of the provider; the API key and model per environment; which provider the failing call chose at run time.'
+          whereToLook 'Sentry issues of agents and AI jobs; the usage dashboard of the provider; failed_jobs.'
+          relatedFlows 'gen_flow_cloud_http_request, gen_flow_vapor_http_request, gen_flow_cloud_queue_job, gen_flow_vapor_queue_job'
+          highlightViews 'gen_incident_ai'
+        }
+      }
       cache = incidentCategory 'Cache' {
         description 'Symptoms: Cache misses, stale data, cache connection errors, lock errors, sessions lost.'
         metadata {
@@ -112,6 +122,14 @@ views {
     title 'Incident categories'
     include *
   }
+  view gen_incident_ai {
+    title 'Incident: AI providers'
+    include gen, gen.*, * -> gen.*, gen.* -> *, gen <-> *
+    exclude gen.incidents
+    style element.tag = #incident-ai {
+      color red
+    }
+  }
   view gen_incident_cache {
     title 'Incident: Cache'
     include gen, gen.*, * -> gen.*, gen.* -> *, gen <-> *
@@ -219,7 +237,7 @@ views {
   view gen_incident_deploy_cloud {
     title 'Incident: Deploy — Laravel Cloud'
     include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
-    style gen.cloud.deployer {
+    style gen.cloud.deploy_trigger, gen.cloud.deployer {
       color red
     }
     style element.tag = #incident-deploy {
@@ -260,7 +278,7 @@ views {
   view gen_incident_failover_vapor {
     title 'Incident: Failover — AWS via Vapor'
     include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
-    style gen.vapor.api_gateway {
+    style gen.vapor.api_gateway, gen.vapor.dns {
       color red
     }
     style element.tag = #incident-failover {

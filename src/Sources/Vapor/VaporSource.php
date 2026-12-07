@@ -62,7 +62,25 @@ final readonly class VaporSource implements Source
         $this->queues($builder, $environments);
         $this->limits($builder, $environments, $manifest->assetDomain);
         $this->deployments($builder, $environments);
-        $this->deploymentFlow($builder, $environments);
+        $workflows = DeployWorkflows::in($this->app->basePath());
+        $this->deployWorkflows($builder, $workflows);
+        $this->deploymentFlow($builder, $environments, $workflows !== []);
+    }
+
+    /**
+     * @param  array<string, string>  $workflows  file → triggers
+     */
+    private function deployWorkflows(ArchitectureBuilder $builder, array $workflows): void
+    {
+        if ($workflows === []) {
+            return;
+        }
+
+        $id = self::ID;
+        $list = implode(' · ', array_map(static fn (string $file, string $triggers): string => "{$file}: {$triggers}", array_keys($workflows), $workflows));
+        $builder
+            ->element(new Element("{$id}.github_actions", 'component', 'GitHub Actions', 'The workflows that run vapor deploy.', 'GitHub Actions', ['incident-deploy'], ['workflows' => $list]), Origin::source('vapor'))
+            ->relation("{$id}.github_actions", "{$id}.deployer", 'runs vapor deploy');
     }
 
     /**
@@ -164,7 +182,7 @@ final readonly class VaporSource implements Source
         $id = self::ID;
 
         return array_values(array_filter([
-            'gen.app', "{$id}.api_gateway", "{$id}.http_lambda",
+            'gen.app', "{$id}.dns", "{$id}.api_gateway", "{$id}.http_lambda",
             $environment->hasQueues ? "{$id}.queue_lambda" : null,
             "{$id}.cli_lambda",
             $environment->hasScheduler ? "{$id}.scheduler" : null,
@@ -179,19 +197,33 @@ final readonly class VaporSource implements Source
     /**
      * @param  list<VaporEnvironment>  $environments
      */
-    private function deploymentFlow(ArchitectureBuilder $builder, array $environments): void
+    private function deploymentFlow(ArchitectureBuilder $builder, array $environments, bool $hasWorkflows): void
     {
         $withHooks = array_values(array_filter($environments, static fn (VaporEnvironment $environment): bool => $environment->deployHooks !== []));
 
-        if ($withHooks === []) {
+        if ($withHooks === [] && ! $hasWorkflows) {
             return;
         }
 
-        $environment = array_find($withHooks, static fn (VaporEnvironment $candidate): bool => $candidate->name === 'production') ?? $withHooks[0];
+        $environment = array_find($withHooks, static fn (VaporEnvironment $candidate): bool => $candidate->name === 'production') ?? $withHooks[0] ?? null;
+        $id = self::ID;
+        $steps = $hasWorkflows ? [new FlowStep("{$id}.github_actions", "{$id}.deployer", 'run vapor deploy', 'The workflow builds the release on the CI runner: a failing build step stops the deploy before AWS changes.')] : [];
+        $steps[] = new FlowStep("{$id}.deployer", "{$id}.assets", 'upload the release assets');
+        $steps = [...$steps, ...($environment === null ? [] : $this->hookSteps($environment))];
+        $steps[] = new FlowStep("{$id}.deployer", "{$id}.http_lambda", 'activate the release', 'Risk: requests of the old release are still in flight against the new schema.');
+        $title = $environment === null ? 'Flow: deployment on Vapor' : "Flow: deployment on Vapor ({$environment->name} hooks)";
+
+        $builder->flow(new Flow('deployment', 'vapor', $title, $steps), Origin::source('vapor'));
+    }
+
+    /**
+     * @return list<FlowStep>
+     */
+    private function hookSteps(VaporEnvironment $environment): array
+    {
         $id = self::ID;
         $timeout = $environment->setting('cliTimeout') ?? 'the CLI timeout';
-
-        $steps = [new FlowStep("{$id}.deployer", "{$id}.assets", 'upload the release assets')];
+        $steps = [];
 
         foreach ($environment->deployHooks as $index => $hook) {
             $steps[] = new FlowStep("{$id}.deployer", "{$id}.cli_lambda", "deploy hook: {$hook}", $index === 0
@@ -203,9 +235,7 @@ final readonly class VaporSource implements Source
             }
         }
 
-        $steps[] = new FlowStep("{$id}.deployer", "{$id}.http_lambda", 'activate the release', 'Risk: requests of the old release are still in flight against the new schema.');
-
-        $builder->flow(new Flow('deployment', 'vapor', "Flow: deployment on Vapor ({$environment->name} hooks)", $steps), Origin::source('vapor'));
+        return $steps;
     }
 
     /**

@@ -60,6 +60,11 @@ model {
           deployHooks 'production: migrate, deployment:successful · staging: migrate'
         }
       }
+      dns = component 'DNS zone' {
+        #incident-failover
+        technology 'AWS Route 53'
+        description 'The hosted zone that points the domains of vapor.yml at API Gateway and CloudFront, when Vapor manages the DNS.'
+      }
       dynamodb = database 'DynamoDB cache table' {
         #incident-cache
         technology 'AWS DynamoDB'
@@ -118,16 +123,19 @@ model {
     }
   }
 
-  gen.vapor.api_gateway -> gen.cloud.edge 'fails over to'
   gen.vapor.api_gateway -> gen.vapor.http_lambda 'invokes'
   gen.vapor.cli_lambda -> gen.app 'runs commands'
+  gen.vapor.cli_lambda -> gen.app.scheduler 'runs scheduled tasks'
   gen.vapor.cli_lambda -> gen.vapor.database 'reads/writes, runs migrations'
   gen.vapor.cli_lambda -> gen.vapor.sqs 'dispatches jobs'
   gen.vapor.cloudfront -> gen.vapor.assets 'serves assets from'
   gen.vapor.deployer -> gen.vapor.assets 'uploads assets'
   gen.vapor.deployer -> gen.vapor.cli_lambda 'runs deploy hooks'
   gen.vapor.deployer -> gen.vapor.http_lambda 'activates the release'
-  gen.vapor.http_lambda -> gen.app 'runs HTTP requests'
+  gen.vapor.dns -> gen.cloud.edge 'fails over to'
+  gen.vapor.dns -> gen.vapor.api_gateway 'resolves the app domains to'
+  gen.vapor.dns -> gen.vapor.cloudfront 'resolves the asset domain to'
+  gen.vapor.http_lambda -> gen.app.http 'runs HTTP requests'
   gen.vapor.http_lambda -> gen.vapor.cache 'reads/writes'
   gen.vapor.http_lambda -> gen.vapor.database 'reads/writes'
   gen.vapor.http_lambda -> gen.vapor.dynamodb 'reads/writes'
@@ -163,6 +171,7 @@ deployment {
           timeout '30 s'
         }
         instanceOf gen.app
+        instanceOf gen.vapor.dns
         instanceOf gen.vapor.api_gateway
         instanceOf gen.vapor.http_lambda
         instanceOf gen.vapor.queue_lambda
@@ -186,6 +195,7 @@ deployment {
           timeout '30 s'
         }
         instanceOf gen.app
+        instanceOf gen.vapor.dns
         instanceOf gen.vapor.api_gateway
         instanceOf gen.vapor.http_lambda
         instanceOf gen.vapor.queue_lambda

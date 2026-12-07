@@ -43,6 +43,8 @@ final readonly class Generator
         }
 
         $absent = $this->runSources($config, $builder);
+        $config->primary?->linkEntryPoints($builder);
+        $config->secondary?->linkEntryPoints($builder);
 
         $architecture = IncidentElements::addTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null)));
 
@@ -92,13 +94,18 @@ final readonly class Generator
     private function addFailover(ArchitectureBuilder $builder, Preset $primary, Preset $secondary): void
     {
         $origin = Origin::preset('mercalli');
+        $switch = $primary->dnsId() ?? $primary->entryId();
+
+        if ($primary->dnsId() !== null) {
+            $builder->tag($primary->dnsId(), 'incident-failover');
+        }
 
         $builder
             ->tag($primary->entryId(), 'incident-failover')
             ->tag($secondary->entryId(), 'incident-failover')
-            ->relation($primary->entryId(), $secondary->entryId(), 'fails over to')
+            ->relation($switch, $secondary->entryId(), 'fails over to')
             ->flow(new Flow('failover', $secondary->container(), 'Flow: failover to the secondary hosting', [
-                new FlowStep($primary->entryId(), $secondary->entryId(), 'switch traffic', 'Risk: DNS TTL delays the switch; sessions and cache are not shared between the platforms.'),
+                new FlowStep($switch, $secondary->entryId(), 'switch traffic', 'Risk: DNS TTL delays the switch; sessions and cache are not shared between the platforms.'),
                 new FlowStep($secondary->entryId(), $secondary->computeId(), 'serve requests', 'Risk: the secondary must run the same release as the primary.'),
                 new FlowStep($secondary->computeId(), $secondary->databaseId(), 'read/write', 'Risk: the secondary database must hold current data. Describe the data path in a hand-written flow.'),
             ]), $origin);

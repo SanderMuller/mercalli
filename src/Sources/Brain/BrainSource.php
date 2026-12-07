@@ -9,6 +9,7 @@ use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Id;
 use SanderMuller\Mercalli\Model\Origin;
 use SanderMuller\Mercalli\Sources\AppNamespace;
+use SanderMuller\Mercalli\Sources\Integrations\IntegrationSet;
 use SanderMuller\Mercalli\Sources\Source;
 
 /**
@@ -160,11 +161,12 @@ final readonly class BrainSource implements Source
             $class = $node->type === 'ai_agent' ? $node->string('fqcn') : null;
 
             if ($class !== null) {
-                $providers[$node->string('provider') ?? 'default provider'][] = class_basename($class);
+                $provider = $node->string('provider');
+                $providers[$provider === null ? 'provider chosen at runtime' : IntegrationSet::title($provider) . ' (declared)'][] = class_basename($class);
             }
         }
 
-        $this->group($builder, 'ai', 'AI agents', 'AI agents by provider.', [], array_map(static function (array $agents): array {
+        $this->group($builder, 'ai', 'AI agents', 'AI agents by the provider that their class declares. Code that passes a provider or model when it prompts can still choose another one at run time.', ['incident-ai'], array_map(static function (array $agents): array {
             sort($agents);
 
             return ['agents' => implode(', ', array_unique($agents))];

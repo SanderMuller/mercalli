@@ -3,28 +3,46 @@ model {
   extend gen {
     integrations = container 'Integrations' {
       description 'External systems the app uses or that call the app.'
-      lti = system 'LTI'
-      mollie = system 'Mollie' {
-        metadata {
-          configKeys 'services.mollie'
-          packages 'mollie/laravel-mollie'
+      identity = container 'Identity and SSO' {
+        saml = system 'SAML' {
+          metadata {
+            packages 'codegreencreative/laravel-samlidp'
+          }
         }
       }
-      saml = system 'SAML' {
-        metadata {
-          packages 'codegreencreative/laravel-samlidp'
+      learning = container 'Learning standards' {
+        lti = system 'LTI'
+      }
+      payments = container 'Payments' {
+        mollie = system 'Mollie' {
+          metadata {
+            configKeys 'services.mollie'
+            packages 'mollie/laravel-mollie'
+          }
         }
       }
     }
   }
 
-  gen.integrations.lti -> gen.app.http.lti 'calls'
-  gen.integrations.saml -> gen.app.http.saml 'calls'
+  gen.integrations.identity.saml -> gen.app.http.saml 'calls'
+  gen.integrations.learning.lti -> gen.app.http.lti 'calls'
 }
 
 views {
   view gen_integrations of gen.integrations {
     title 'Integrations'
+    include *
+  }
+  view gen_integrations_identity of gen.integrations.identity {
+    title 'Identity and SSO'
+    include *
+  }
+  view gen_integrations_learning of gen.integrations.learning {
+    title 'Learning standards'
+    include *
+  }
+  view gen_integrations_payments of gen.integrations.payments {
+    title 'Payments'
     include *
   }
 }

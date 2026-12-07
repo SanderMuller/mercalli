@@ -4,7 +4,6 @@ namespace SanderMuller\Mercalli\Sources\Integrations;
 
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Support\Str;
 use JsonException;
 use Override;
 use RecursiveDirectoryIterator;
@@ -55,6 +54,15 @@ final readonly class IntegrationsSource implements Source
         'twilio/sdk' => 'Twilio',
     ];
 
+    /** `Lab` cases of the Laravel AI SDK whose integration title is not the case name. */
+    private const array AI_SDK_PROVIDERS = [
+        'Azure' => 'Azure OpenAI',
+        'Bedrock' => 'AWS Bedrock',
+        'LaravelCloud' => 'Laravel Cloud AI',
+        'OpenAICompatible' => 'OpenAI-compatible endpoint',
+        'OpenResponses' => 'Open Responses endpoint',
+    ];
+
     /** `services` keys of the Laravel skeleton. They count only when a package of the same integration is installed. */
     private const array SKELETON_SERVICES = ['mailgun', 'postmark', 'resend', 'ses', 'slack'];
 
@@ -96,8 +104,14 @@ final readonly class IntegrationsSource implements Source
         $builder->element(new Element(Integration::PARENT, 'container', 'Integrations', 'External systems the app uses or that call the app.'), $origin);
 
         foreach ($integrations as $integration) {
+            $category = $integration->category();
+
+            if (! $builder->has(Integration::categoryId($category))) {
+                $builder->element(new Element(Integration::categoryId($category), 'container', IntegrationSet::CATEGORIES[$category]), $origin);
+            }
+
             $builder
-                ->element(new Element($integration->id(), 'system', $integration->title, metadata: $integration->metadata()), $origin)
+                ->element(new Element($integration->id(), 'system', $integration->title, tags: $integration->tags(), metadata: $integration->metadata()), $origin)
                 ->relation(Id::ROOT . '.app', $integration->id(), 'uses');
 
             foreach ($integration->routeGroups() as $routeGroup) {
@@ -122,8 +136,12 @@ final readonly class IntegrationsSource implements Source
 
         foreach ($this->serviceKeys() as $key) {
             $integration = $integrations->existing($key)
-                ?? (in_array($key, self::SKELETON_SERVICES, true) ? null : $integrations->add(IntegrationSet::KEYWORDS[$key] ?? Str::headline($key)));
+                ?? (in_array($key, self::SKELETON_SERVICES, true) ? null : $integrations->add(IntegrationSet::title($key)));
             $integration?->addConfigKey("services.{$key}");
+        }
+
+        foreach ($this->aiSdkProviders() as $case) {
+            $integrations->add(self::AI_SDK_PROVIDERS[$case] ?? IntegrationSet::title($case))->addAiSdkProvider("Lab::{$case}");
         }
 
         $this->matchRouteGroups($integrations, $packages);
@@ -240,6 +258,51 @@ final readonly class IntegrationsSource implements Source
         array_pop($parts);
 
         return $parts;
+    }
+
+    /**
+     * The `Lab` cases that the app code names: the providers that agents declare or that code
+     * passes when it prompts. A provider that only config/ai.php lists is not in use.
+     *
+     * @return list<string> sorted
+     */
+    private function aiSdkProviders(): array
+    {
+        $cases = [];
+
+        foreach ($this->appFiles() as $file) {
+            $code = (string) file_get_contents($file->getPathname());
+
+            if (str_contains($code, 'Laravel\\Ai\\Enums\\Lab') && preg_match_all('/\bLab::([A-Za-z]+)\b/', $code, $matches) > 0) {
+                $cases = [...$cases, ...$matches[1]];
+            }
+        }
+
+        $cases = array_values(array_unique($cases));
+        sort($cases);
+
+        return $cases;
+    }
+
+    /**
+     * @return iterable<SplFileInfo>
+     */
+    private function appFiles(): iterable
+    {
+        $root = app_path();
+
+        if (! is_dir($root)) {
+            return [];
+        }
+
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, RecursiveDirectoryIterator::SKIP_DOTS));
+
+        /** @var SplFileInfo $file */
+        foreach ($files as $file) {
+            if ($file->isFile() && $file->getExtension() === 'php') {
+                yield $file;
+            }
+        }
     }
 
     /**

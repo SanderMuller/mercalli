@@ -60,9 +60,9 @@ model {
     }
   }
 
-  gen.app -> gen.integrations.lti 'uses'
-  gen.app -> gen.integrations.mollie 'uses'
-  gen.app -> gen.integrations.saml 'uses'
+  gen.app -> gen.integrations.identity.saml 'uses'
+  gen.app -> gen.integrations.learning.lti 'uses'
+  gen.app -> gen.integrations.payments.mollie 'uses'
 }
 
 views {

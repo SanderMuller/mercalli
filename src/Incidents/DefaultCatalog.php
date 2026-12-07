@@ -11,6 +11,14 @@ final class DefaultCatalog
     {
         $categories = [
             new IncidentCategory(
+                'ai',
+                'AI providers',
+                'AI feature fails, 429 rate limit, quota exceeded, insufficient credits, provider timeout, overloaded, invalid API key, model not found, content filter, empty or malformed structured output, transcription or text to speech fails.',
+                'Status page and rate limits of the provider; the API key and model per environment; which provider the failing call chose at run time.',
+                'Sentry issues of agents and AI jobs; the usage dashboard of the provider; failed_jobs.',
+                ['http_request', 'queue_job'],
+            ),
+            new IncidentCategory(
                 'database',
                 'Database',
                 'SQLSTATE errors, too many connections, lock wait timeout exceeded, deadlock found, slow queries, requests that wait on the database.',

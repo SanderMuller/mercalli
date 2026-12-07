@@ -147,6 +147,41 @@ final class VaporSourceTest extends TestCase
         $this->assertMatchesRegularExpression("/queue_lambda = component[^}]*tmpStorage '4096 MB'/s", $vapor);
     }
 
+    public function test_github_workflows_that_run_vapor_deploy_start_the_deployment(): void
+    {
+        $this->project([
+            'vapor.yml' => "environments:\n  staging:\n    memory: 512\n",
+            '.github/workflows/deploy.yml' => "on:\n  push:\n    branches: [staging]\njobs:\n  deploy:\n    steps:\n      - uses: ./.github/actions/vapor-deploy\n        with:\n          vapor_token: \${{ secrets.VAPOR_API_TOKEN }}\n",
+            '.github/workflows/manual.yaml' => "on:\n  workflow_dispatch:\njobs:\n  deploy:\n    steps:\n      - run: vapor deploy production --commit=abc\n",
+            '.github/workflows/tests.yml' => "on: [push, pull_request]\njobs:\n  test:\n    steps:\n      - run: vendor/bin/phpunit\n",
+            '.github/actions/vapor-deploy/action.yml' => "runs:\n  using: composite\n  steps:\n    - run: vapor deploy staging\n      shell: bash\n",
+        ]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $vapor = $this->generated('vapor.c4');
+
+        $this->assertStringContainsString("github_actions = component 'GitHub Actions'", $vapor);
+        $this->assertStringContainsString("workflows 'deploy.yml: push to staging · manual.yaml: manual run'", $vapor);
+        $this->assertStringContainsString("gen.vapor.github_actions -> gen.vapor.deployer 'runs vapor deploy'", $vapor);
+        $this->assertMatchesRegularExpression("/dynamic view gen_flow_vapor_deployment \\{\\s+title 'Flow: deployment on Vapor'\\s+gen.vapor.github_actions -> gen.vapor.deployer 'run vapor deploy'/", $vapor);
+        $this->assertStringNotContainsString('tests.yml', $vapor);
+        $this->assertStringNotContainsString('VAPOR_API_TOKEN', $vapor);
+    }
+
+    public function test_route_53_resolves_the_domains_and_switches_traffic_on_failover(): void
+    {
+        $this->project();
+        config()->set('mercalli.hosting.secondary', 'laravel-cloud');
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $vapor = $this->generated('vapor.c4');
+
+        $this->assertStringContainsString("technology 'AWS Route 53'", $vapor);
+        $this->assertStringContainsString("gen.vapor.dns -> gen.vapor.api_gateway 'resolves the app domains to'", $vapor);
+        $this->assertStringContainsString("gen.vapor.dns -> gen.cloud.edge 'fails over to'", $vapor);
+        $this->assertStringNotContainsString('gen.vapor.api_gateway -> gen.cloud.edge', $vapor);
+    }
+
     public function test_two_queues_with_the_same_id_stop_the_run_and_name_both(): void
     {
         $this->project(['vapor.yml' => "environments:\n  production:\n    queues: ['ai chat', ai_chat]\n"]);

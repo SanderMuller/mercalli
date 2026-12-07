@@ -34,9 +34,9 @@ final class BrainSourceTest extends TestCase
         $this->assertStringContainsString("admin = component 'Admin panels'", $app);
         $this->assertStringContainsString("backoffice = component 'backoffice'", $app);
         $this->assertStringContainsString("services_mollie_url = component 'services.mollie.url'", $app);
-        $this->assertStringContainsString("openai = component 'openai'", $app);
+        $this->assertStringContainsString("OpenAI_declared = component 'OpenAI (declared)'", $app);
         $this->assertStringContainsString("agents 'FeedbackAgent, QuizAgent'", $app);
-        $this->assertStringContainsString("default_provider = component 'default provider'", $app);
+        $this->assertStringContainsString("provider_chosen_at_runtime = component 'provider chosen at runtime'", $app);
         $this->assertStringNotContainsString('SendDigest', $app);
         $this->assertStringNotContainsString('url-secret', $app);
         $this->assertStringNotContainsString('api.example.com', $app);

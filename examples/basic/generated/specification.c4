@@ -32,6 +32,7 @@ specification {
   deploymentNode hosting
   deploymentNode platform
   deploymentNode environment
+  tag incident-ai
   tag incident-cache
   tag incident-compute
   tag incident-database

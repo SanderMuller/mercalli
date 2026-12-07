@@ -9,6 +9,8 @@ use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Flow;
 use SanderMuller\Mercalli\Model\FlowStep;
 use SanderMuller\Mercalli\Model\Origin;
+use SanderMuller\Mercalli\Sources\Laravel\RouteGroup;
+use SanderMuller\Mercalli\Sources\Laravel\ScheduleSource;
 
 /** Laravel Cloud. The optional cloud source adds the resources of one environment as metadata. */
 final readonly class LaravelCloudPreset implements Preset
@@ -39,6 +41,25 @@ final readonly class LaravelCloudPreset implements Preset
         return self::ID . '.database';
     }
 
+    /** Laravel Cloud does not host the DNS of custom domains. */
+    #[Override]
+    public function dnsId(): ?string
+    {
+        return null;
+    }
+
+    #[Override]
+    public function linkEntryPoints(ArchitectureBuilder $builder): void
+    {
+        if ($builder->has(RouteGroup::PARENT)) {
+            $builder->retarget(self::ID . '.app_compute', 'gen.app', RouteGroup::PARENT);
+        }
+
+        if ($builder->has(ScheduleSource::ID)) {
+            $builder->retarget(self::ID . '.scheduler', 'gen.app', ScheduleSource::ID);
+        }
+    }
+
     #[Override]
     public function contribute(ArchitectureBuilder $builder, HostingRole $role): void
     {
@@ -55,6 +76,7 @@ final readonly class LaravelCloudPreset implements Preset
             new Element("{$id}.database", 'database', 'Database', 'Relational database of the app.', 'Laravel Cloud database', ['incident-database', 'incident-migration']),
             new Element("{$id}.cache", 'database', 'Cache', 'Cache, locks and sessions.', 'Laravel Cloud KV store', ['incident-cache']),
             new Element("{$id}.bucket", 'storage', 'Object storage', 'Files of the app storage disks.', 'Laravel Cloud bucket', ['incident-storage']),
+            new Element("{$id}.deploy_trigger", 'component', 'Deploy trigger', 'Starts a deploy: the Deploy button in the Cloud dashboard, a push to the deploy branch when push-to-deploy is on, or a cloud deploy command in CI.', 'Laravel Cloud dashboard', ['incident-deploy']),
             new Element("{$id}.deployer", 'component', 'Cloud deployment', 'Builds the release, runs deploy commands and moves traffic to the new release.', 'Laravel Cloud', ['incident-deploy', 'incident-migration']),
         ];
 
@@ -75,6 +97,7 @@ final readonly class LaravelCloudPreset implements Preset
             ->relation("{$id}.workers", "{$id}.database", 'read/write')
             ->relation("{$id}.workers", "{$id}.cache", 'read/write')
             ->relation("{$id}.scheduler", "{$id}.queue", 'dispatches queued tasks')
+            ->relation("{$id}.deploy_trigger", "{$id}.deployer", 'starts the deploy')
             ->relation("{$id}.deployer", "{$id}.database", 'runs deploy commands such as migrate')
             ->relation("{$id}.deployer", "{$id}.app_compute", 'moves traffic to the new release');
 
@@ -116,6 +139,7 @@ final readonly class LaravelCloudPreset implements Preset
                 new FlowStep("{$id}.scheduler", "{$id}.queue", 'dispatch queued tasks'),
             ]),
             new Flow('deployment', 'cloud', 'Flow: deployment on Laravel Cloud', [
+                new FlowStep("{$id}.deploy_trigger", "{$id}.deployer", 'start the deploy', 'The deploy builds the commit of the deploy branch, not the local working tree.'),
                 new FlowStep("{$id}.deployer", "{$id}.database", 'run deploy commands', 'Risk: a deploy command such as migrate runs against the live database before the new release gets traffic.'),
                 new FlowStep("{$id}.deployer", "{$id}.app_compute", 'move traffic to the new release'),
             ]),

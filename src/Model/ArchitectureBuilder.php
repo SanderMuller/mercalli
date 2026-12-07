@@ -82,6 +82,24 @@ final class ArchitectureBuilder
         return $this;
     }
 
+    public function has(string $id): bool
+    {
+        return isset($this->elements[$id]);
+    }
+
+    /** Points every relation from `$from` to `$to` at `$newTo` instead, with the same label. */
+    public function retarget(string $from, string $to, string $newTo): self
+    {
+        foreach ($this->relations as $key => $relation) {
+            if ($relation->from === $from && $relation->to === $to) {
+                unset($this->relations[$key]);
+                $this->relation($from, $newTo, $relation->label);
+            }
+        }
+
+        return $this;
+    }
+
     public function flow(Flow $flow, Origin $origin): self
     {
         $existing = $this->flows[$flow->viewId()] ?? null;

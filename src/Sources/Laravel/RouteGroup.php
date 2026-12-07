@@ -8,6 +8,9 @@ final readonly class RouteGroup
 {
     public const string PARENT = Id::ROOT . '.app.http';
 
+    /** Package routes sit one level lower, so a dozen packages do not widen the HTTP view. */
+    public const string PACKAGES = self::PARENT . '.packages';
+
     /**
      * @param  list<string>  $controllers  controller classes of the routes, sorted
      * @param  string|null  $package  the package that registers the routes; host and segment are then empty
@@ -22,7 +25,7 @@ final readonly class RouteGroup
     public function id(): string
     {
         if ($this->package !== null) {
-            return Id::child(self::PARENT, "package_{$this->package}");
+            return Id::child(self::PACKAGES, $this->package);
         }
 
         $name = $this->segment === '' ? 'root' : $this->segment;

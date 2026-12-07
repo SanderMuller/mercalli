@@ -21,7 +21,7 @@ use SanderMuller\Mercalli\Sources\Source;
  */
 final readonly class ScheduleSource implements Source
 {
-    private const string ID = Id::ROOT . '.app.scheduler';
+    public const string ID = Id::ROOT . '.app.scheduler';
 
     public function __construct(private Container $container) {}
 

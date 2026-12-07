@@ -24,6 +24,9 @@ final class Integration
     /** @var array<string, true> */
     private array $namespaces = [];
 
+    /** @var array<string, true> `Lab::` cases of the Laravel AI SDK in the app code */
+    private array $aiSdkProviders = [];
+
     public function __construct(public readonly string $title) {}
 
     public static function keyOf(string $title): string
@@ -38,7 +41,22 @@ final class Integration
 
     public function id(): string
     {
-        return Id::child(self::PARENT, $this->key());
+        return Id::child(self::categoryId($this->category()), $this->key());
+    }
+
+    public static function categoryId(string $category): string
+    {
+        return Id::child(self::PARENT, $category);
+    }
+
+    /** One of IntegrationSet::CATEGORIES. */
+    public function category(): string
+    {
+        return match (true) {
+            in_array('incident-ai', $this->tags(), true) => 'ai',
+            in_array($this->key(), IntegrationSet::STORAGE, true) => 'storage',
+            default => IntegrationSet::CATEGORY_OF[$this->key()] ?? 'other',
+        };
     }
 
     public function addPackage(string $package): void
@@ -66,6 +84,29 @@ final class Integration
         $this->namespaces[$namespace] = true;
     }
 
+    public function addAiSdkProvider(string $case): void
+    {
+        $this->aiSdkProviders[$case] = true;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function tags(): array
+    {
+        $tags = [];
+
+        if ($this->aiSdkProviders !== [] || in_array($this->key(), IntegrationSet::AI, true)) {
+            $tags[] = 'incident-ai';
+        }
+
+        if (in_array($this->key(), IntegrationSet::STORAGE, true)) {
+            $tags[] = 'incident-storage';
+        }
+
+        return $tags;
+    }
+
     /**
      * @return list<string>
      */
@@ -80,6 +121,7 @@ final class Integration
     public function metadata(): array
     {
         $metadata = [
+            'aiSdkProviders' => $this->sorted($this->aiSdkProviders),
             'configKeys' => $this->sorted($this->configKeys),
             'listenerEvents' => $this->sorted($this->listenerEvents),
             'namespaces' => $this->sorted($this->namespaces),

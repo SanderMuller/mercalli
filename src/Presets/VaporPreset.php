@@ -9,6 +9,8 @@ use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Flow;
 use SanderMuller\Mercalli\Model\FlowStep;
 use SanderMuller\Mercalli\Model\Origin;
+use SanderMuller\Mercalli\Sources\Laravel\RouteGroup;
+use SanderMuller\Mercalli\Sources\Laravel\ScheduleSource;
 
 /**
  * Laravel Vapor on AWS. The vapor source adds the declared resource names as metadata and queues
@@ -43,6 +45,24 @@ final readonly class VaporPreset implements Preset
     }
 
     #[Override]
+    public function dnsId(): string
+    {
+        return self::ID . '.dns';
+    }
+
+    #[Override]
+    public function linkEntryPoints(ArchitectureBuilder $builder): void
+    {
+        if ($builder->has(RouteGroup::PARENT)) {
+            $builder->retarget($this->computeId(), 'gen.app', RouteGroup::PARENT);
+        }
+
+        if ($builder->has(ScheduleSource::ID)) {
+            $builder->relation(self::ID . '.cli_lambda', ScheduleSource::ID, 'runs scheduled tasks');
+        }
+    }
+
+    #[Override]
     public function contribute(ArchitectureBuilder $builder, HostingRole $role): void
     {
         $origin = Origin::preset('vapor');
@@ -50,6 +70,7 @@ final readonly class VaporPreset implements Preset
 
         $elements = [
             new Element($id, 'container', 'AWS via Vapor', ucfirst($role->value) . ' hosting.', 'Laravel Vapor'),
+            new Element("{$id}.dns", 'component', 'DNS zone', 'The hosted zone that points the domains of vapor.yml at API Gateway and CloudFront, when Vapor manages the DNS.', 'AWS Route 53'),
             new Element("{$id}.api_gateway", 'component', 'API Gateway', 'Receives HTTP requests and invokes the HTTP function.', 'AWS API Gateway', ['incident-timeout']),
             new Element("{$id}.http_lambda", 'component', 'HTTP function', 'Runs web and API requests.', 'AWS Lambda', ['incident-compute', 'incident-timeout']),
             new Element("{$id}.queue_lambda", 'component', 'Queue function', 'Runs queued jobs that SQS delivers.', 'AWS Lambda', ['incident-compute', 'incident-queue', 'incident-timeout']),
@@ -70,6 +91,8 @@ final readonly class VaporPreset implements Preset
         }
 
         $builder
+            ->relation("{$id}.dns", "{$id}.api_gateway", 'resolves the app domains to')
+            ->relation("{$id}.dns", "{$id}.cloudfront", 'resolves the asset domain to')
             ->relation("{$id}.api_gateway", "{$id}.http_lambda", 'invokes')
             ->relation("{$id}.http_lambda", 'gen.app', 'runs HTTP requests')
             ->relation("{$id}.queue_lambda", 'gen.app', 'runs jobs')
@@ -96,7 +119,7 @@ final readonly class VaporPreset implements Preset
         $builder
             ->platform('vapor', 'Vapor')
             ->environment(new DeploymentEnvironment('vapor', 'production', [
-                'gen.app', "{$id}.api_gateway", "{$id}.http_lambda", "{$id}.queue_lambda", "{$id}.cli_lambda",
+                'gen.app', "{$id}.dns", "{$id}.api_gateway", "{$id}.http_lambda", "{$id}.queue_lambda", "{$id}.cli_lambda",
                 "{$id}.scheduler", "{$id}.sqs", "{$id}.database", "{$id}.cache", "{$id}.dynamodb", "{$id}.s3", "{$id}.assets", "{$id}.cloudfront",
             ]), $origin);
 

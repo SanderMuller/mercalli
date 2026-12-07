@@ -2,6 +2,9 @@
 
 namespace SanderMuller\Mercalli\Tests\Feature;
 
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Facades\Route;
 use RuntimeException;
 use SanderMuller\Mercalli\Model\ArchitectureBuilder;
 use SanderMuller\Mercalli\Model\Element;
@@ -105,8 +108,35 @@ final class GenerateCommandTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
 
         $this->assertStringContainsString('dynamic view gen_flow_cloud_failover {', $this->generated('cloud.c4'));
-        $this->assertStringContainsString("gen.vapor.api_gateway -> gen.cloud.edge 'fails over to'", $this->generated('vapor.c4'));
+        $this->assertStringContainsString("gen.vapor.dns -> gen.cloud.edge 'fails over to'", $this->generated('vapor.c4'));
         $this->assertStringContainsString('tag incident-failover', $this->generated('specification.c4'));
+    }
+
+    public function test_the_compute_runs_the_route_groups_and_scheduled_tasks_that_the_sources_find(): void
+    {
+        config()->set('mercalli.hosting.secondary', 'laravel-cloud');
+        config()->set('mercalli.sources', ['routes' => true, 'schedule' => true]);
+        Route::setRoutes(new RouteCollection());
+        Route::get('lti/launch', 'App\\Http\\Controllers\\Lti\\LaunchController@launch');
+        resolve(Schedule::class)->command('reports:send')->daily();
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $models = $this->generated('vapor.c4') . $this->generated('cloud.c4');
+
+        $this->assertStringContainsString("gen.vapor.http_lambda -> gen.app.http 'runs HTTP requests'", $models);
+        $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.app.scheduler 'runs scheduled tasks'", $models);
+        $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.app 'runs commands'", $models);
+        $this->assertStringContainsString("gen.cloud.app_compute -> gen.app.http 'runs HTTP requests'", $models);
+        $this->assertStringContainsString("gen.cloud.scheduler -> gen.app.scheduler 'runs scheduled tasks'", $models);
+        $this->assertStringContainsString("gen.cloud.deploy_trigger -> gen.cloud.deployer 'starts the deploy'", $models);
+        $this->assertStringNotContainsString("gen.vapor.http_lambda -> gen.app 'runs HTTP requests'", $models);
+    }
+
+    public function test_without_routes_the_compute_runs_the_app(): void
+    {
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertStringContainsString("gen.vapor.http_lambda -> gen.app 'runs HTTP requests'", $this->generated('vapor.c4'));
     }
 
     public function test_an_unknown_source_key_fails_instead_of_switching_the_source_off(): void

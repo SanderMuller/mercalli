@@ -45,6 +45,7 @@ final class RoutesSourceTest extends TestCase
     {
         Route::get('livewire-4aeeedbb/update', Str::random(...));
         Route::get('storage/{path}', Str::random(...));
+        Route::get('tools', 'Spatie\LaravelPackageTools\Package@name');
         Route::get('shops', 'App\Http\Controllers\ShopController@index');
         Route::get('shops/flux.js', Str::random(...));
         Route::get('docs', static fn (): string => 'declared by the app');
@@ -53,9 +54,10 @@ final class RoutesSourceTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
         $app = $this->generated('app.c4');
 
-        $this->assertStringContainsString("package_laravel_framework = component 'laravel/framework'", $app);
+        $this->assertStringContainsString("packages = component 'Package routes'", $app);
         $this->assertStringContainsString("laravel_framework = component 'laravel/framework'", $app);
         $this->assertStringContainsString('Routes that the laravel/framework package registers.', $app);
+        $this->assertStringContainsString("spatie_laravel-package-tools = component 'spatie/laravel-package-tools'", $app);
         $this->assertStringNotContainsString('livewire', $app);
         $this->assertStringNotContainsString('storage', $app);
         $this->assertStringContainsString("shops = component '/shops'", $app);

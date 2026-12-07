@@ -56,8 +56,8 @@ return [
     'integrations' => [],
 
     /*
-    | Incident catalog, merged over the default categories (database, migration, deploy, compute,
-    | queue, scheduler, cache, storage, timeout, and failover with a secondary platform). Set a
+    | Incident catalog, merged over the default categories (ai, database, migration, deploy,
+    | compute, queue, scheduler, cache, storage, timeout, and failover with a secondary platform). Set a
     | default to false to remove it, or give its slug to change some of its fields.
     |
     | 'sso' => [
