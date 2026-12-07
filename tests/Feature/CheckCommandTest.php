@@ -2,6 +2,7 @@
 
 namespace SanderMuller\Mercalli\Tests\Feature;
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use SanderMuller\Mercalli\Tests\TestCase;
 
@@ -23,13 +24,12 @@ final class CheckCommandTest extends TestCase
         file_put_contents("{$this->generatedPath()}/old.c4", 'no longer generated');
         File::delete("{$this->generatedPath()}/app.c4");
 
-        $this->command('mercalli:check')
-            ->expectsOutputToContain('vapor.c4')
-            ->expectsOutputToContain('changed')
-            ->expectsOutputToContain('old.c4')
-            ->expectsOutputToContain('obsolete')
-            ->expectsOutputToContain('app.c4')
-            ->assertFailed();
+        $this->assertSame(1, Artisan::call('mercalli:check'));
+        $output = Artisan::output();
+
+        $this->assertMatchesRegularExpression('/vapor\.c4 .*changed/', $output);
+        $this->assertMatchesRegularExpression('/old\.c4 .*obsolete/', $output);
+        $this->assertMatchesRegularExpression('/app\.c4 .*new/', $output);
 
         $this->assertSame('output of an older package version', file_get_contents("{$this->generatedPath()}/vapor.c4"));
     }
