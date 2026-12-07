@@ -17,6 +17,9 @@ interface Preset
     /** The element that runs the app's HTTP requests. */
     public function computeId(): string;
 
+    /** The element that runs queued jobs. */
+    public function workerId(): string;
+
     public function databaseId(): string;
 
     /** The DNS zone that points the domains at the entry, when the platform manages the DNS. */

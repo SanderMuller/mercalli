@@ -36,6 +36,12 @@ final readonly class LaravelCloudPreset implements Preset
     }
 
     #[Override]
+    public function workerId(): string
+    {
+        return self::ID . '.workers';
+    }
+
+    #[Override]
     public function databaseId(): string
     {
         return self::ID . '.database';

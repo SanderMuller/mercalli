@@ -194,6 +194,8 @@ final class IntegrationsSourceTest extends TestCase
         $this->assertMatchesRegularExpression('/view gen of gen \\{\\s+title \'[^\']+\'\\s+include \\*\\s+include gen.storage.azure_blob_storage\\s/', $this->generated('gen.c4'));
         $this->assertStringContainsString("gen.vapor.http_lambda -> gen.storage.azure_blob_storage 'reads/writes files'", $all);
         $this->assertStringContainsString("gen.cloud.app_compute -> gen.storage.azure_blob_storage 'reads/writes files'", $all);
+        $this->assertStringContainsString("gen.vapor.queue_lambda -> gen.storage.azure_blob_storage 'reads/writes files'", $all);
+        $this->assertStringContainsString("gen.cloud.workers -> gen.storage.azure_blob_storage 'reads/writes files'", $all);
     }
 
     public function test_configured_categories_win_over_the_built_in_ones(): void

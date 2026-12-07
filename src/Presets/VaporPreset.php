@@ -39,6 +39,12 @@ final readonly class VaporPreset implements Preset
     }
 
     #[Override]
+    public function workerId(): string
+    {
+        return self::ID . '.queue_lambda';
+    }
+
+    #[Override]
     public function databaseId(): string
     {
         return self::ID . '.database';

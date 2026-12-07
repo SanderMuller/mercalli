@@ -48,7 +48,9 @@ final readonly class Generator
 
         foreach ($builder->idsTagged(Element::SHARED_STORAGE_TAG) as $storage) {
             foreach (array_filter([$config->primary, $config->secondary]) as $preset) {
-                $builder->relation($preset->computeId(), $storage, 'reads/writes files');
+                $builder
+                    ->relation($preset->computeId(), $storage, 'reads/writes files')
+                    ->relation($preset->workerId(), $storage, 'reads/writes files');
             }
         }
 
