@@ -113,7 +113,8 @@ final class C4Emitter
         }
 
         $out->blank()->open('views');
-        $this->scopedView($out, $root, isset($architecture->elements[IncidentElements::CONTAINER]) ? IncidentElements::CONTAINER : null);
+        $shared = array_keys(array_filter($architecture->elements, static fn (Element $element): bool => in_array(Element::SHARED_STORAGE_TAG, $element->tags, true)));
+        $this->scopedView($out, $root, isset($architecture->elements[IncidentElements::CONTAINER]) ? IncidentElements::CONTAINER : null, $shared);
         $out->close();
 
         return $this->file($out);
@@ -273,7 +274,10 @@ final class C4Emitter
         }
     }
 
-    private function scopedView(Lines $out, Element $element, ?string $exclude = null): void
+    /**
+     * @param  list<string>  $alsoInclude  nested elements to show next to the children
+     */
+    private function scopedView(Lines $out, Element $element, ?string $exclude = null, array $alsoInclude = []): void
     {
         $viewId = Id::view($element->id);
         $this->registerView($viewId);
@@ -281,6 +285,10 @@ final class C4Emitter
         $out->open("view {$viewId} of {$element->id}")
             ->line('title ' . $this->string($element->title))
             ->line('include *');
+
+        foreach ($alsoInclude as $id) {
+            $out->line("include {$id}");
+        }
 
         if ($exclude !== null) {
             $out->line("exclude {$exclude}");

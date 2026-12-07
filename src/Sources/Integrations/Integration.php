@@ -2,6 +2,7 @@
 
 namespace SanderMuller\Mercalli\Sources\Integrations;
 
+use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Id;
 
 /** One detected integration and the evidence that found it. Names only, never versions or values. */
@@ -27,6 +28,9 @@ final class Integration
     /** @var array<string, true> `Lab::` cases of the Laravel AI SDK in the app code */
     private array $aiSdkProviders = [];
 
+    /** A category of mercalli.integration_categories, which wins over the built-in one. */
+    private ?string $configuredCategory = null;
+
     public function __construct(public readonly string $title) {}
 
     public static function keyOf(string $title): string
@@ -44,19 +48,25 @@ final class Integration
         return Id::child(self::categoryId($this->category()), $this->key());
     }
 
+    /** File storage sits at the top level, next to the hosting platforms that both use it. */
     public static function categoryId(string $category): string
     {
-        return Id::child(self::PARENT, $category);
+        return $category === 'storage' ? Id::ROOT . '.storage' : Id::child(self::PARENT, $category);
     }
 
-    /** One of IntegrationSet::CATEGORIES. */
+    /** A key of IntegrationSet::CATEGORIES, or of mercalli.integration_categories. */
     public function category(): string
     {
-        return match (true) {
+        return $this->configuredCategory ?? match (true) {
             in_array('incident-ai', $this->tags(), true) => 'ai',
             in_array($this->key(), IntegrationSet::STORAGE, true) => 'storage',
             default => IntegrationSet::CATEGORY_OF[$this->key()] ?? 'other',
         };
+    }
+
+    public function moveTo(string $category): void
+    {
+        $this->configuredCategory = $category;
     }
 
     public function addPackage(string $package): void
@@ -102,6 +112,7 @@ final class Integration
 
         if (in_array($this->key(), IntegrationSet::STORAGE, true)) {
             $tags[] = 'incident-storage';
+            $tags[] = Element::SHARED_STORAGE_TAG;
         }
 
         return $tags;

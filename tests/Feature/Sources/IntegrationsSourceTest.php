@@ -177,10 +177,48 @@ final class IntegrationsSourceTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
         $integrations = $this->generated('integrations.c4');
 
-        $this->assertMatchesRegularExpression("/storage = container 'File storage' \\{\\s+azure_blob_storage = system 'Azure Blob Storage' \\{\\s+#incident-storage/", $integrations);
+        $this->assertMatchesRegularExpression("/storage = container 'File storage' \\{\\s+azure_blob_storage = system 'Azure Blob Storage' \\{\\s+#incident-storage/", implode("\n", $this->snapshot()));
         $this->assertMatchesRegularExpression("/elevenlabs = system 'ElevenLabs' \\{\\s+#incident-ai/", $integrations);
         $this->assertStringContainsString("video = container 'Video platforms'", $integrations);
         $this->assertStringContainsString("jw_player = system 'JW Player'", $integrations);
+    }
+
+    public function test_shared_storage_shows_on_l0_and_every_hosting_platform_uses_it(): void
+    {
+        $this->project(['composer.lock' => $this->lock(['microsoft/azure-storage-blob' => '1.5.0'])]);
+        config()->set('mercalli.hosting.secondary', 'laravel-cloud');
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $all = implode("\n", $this->snapshot());
+
+        $this->assertMatchesRegularExpression('/view gen of gen \\{\\s+title \'[^\']+\'\\s+include \\*\\s+include gen.storage.azure_blob_storage\\s/', $this->generated('gen.c4'));
+        $this->assertStringContainsString("gen.vapor.http_lambda -> gen.storage.azure_blob_storage 'reads/writes files'", $all);
+        $this->assertStringContainsString("gen.cloud.app_compute -> gen.storage.azure_blob_storage 'reads/writes files'", $all);
+    }
+
+    public function test_configured_categories_win_over_the_built_in_ones(): void
+    {
+        $this->project(['composer.lock' => $this->lock([])]);
+        config()->set('services', ['movir' => ['key' => 'x'], 'asr_aov' => ['key' => 'x'], 'stripe' => ['key' => 'x'], 'kuiper' => ['key' => 'x']]);
+        config()->set('mercalli.integration_categories', ['Insurers' => ['Movir', 'asr_aov'], 'Billing' => ['Stripe']]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $integrations = $this->generated('integrations.c4');
+
+        $this->assertMatchesRegularExpression("/insurers = container 'Insurers' \\{\\s+asr_aov = system 'Asr Aov'.*movir = system 'Movir'/s", $integrations);
+        $this->assertStringContainsString("gen.app -> gen.integrations.billing.stripe 'uses'", $this->generated('app.c4') . $integrations);
+        $this->assertStringContainsString('gen.integrations.other.kuiper', $this->generated('app.c4') . $integrations);
+        $this->assertStringNotContainsString('payments = container', $integrations);
+    }
+
+    public function test_an_integration_in_two_configured_categories_stops_the_run(): void
+    {
+        $this->project(['composer.lock' => $this->lock([])]);
+        config()->set('mercalli.integration_categories', ['Insurers' => ['Movir'], 'Partners' => ['movir']]);
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain("puts 'movir' in both 'Insurers' and 'Partners'")
+            ->assertFailed();
     }
 
     /**

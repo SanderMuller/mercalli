@@ -82,6 +82,24 @@ final class ArchitectureBuilder
         return $this;
     }
 
+    /**
+     * @return list<string> the IDs of the elements that carry `$tag`, sorted
+     */
+    public function idsTagged(string $tag): array
+    {
+        $ids = [];
+
+        foreach ($this->elements as $id => [$element]) {
+            if (in_array($tag, [...$element->tags, ...$this->extraTags[$id] ?? []], true)) {
+                $ids[] = (string) $id;
+            }
+        }
+
+        sort($ids);
+
+        return $ids;
+    }
+
     public function has(string $id): bool
     {
         return isset($this->elements[$id]);

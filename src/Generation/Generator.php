@@ -46,6 +46,12 @@ final readonly class Generator
         $config->primary?->linkEntryPoints($builder);
         $config->secondary?->linkEntryPoints($builder);
 
+        foreach ($builder->idsTagged(Element::SHARED_STORAGE_TAG) as $storage) {
+            foreach (array_filter([$config->primary, $config->secondary]) as $preset) {
+                $builder->relation($preset->computeId(), $storage, 'reads/writes files');
+            }
+        }
+
         $architecture = IncidentElements::addTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null)));
 
         return new GenerationResult($this->emitter->emit($architecture), $absent);

@@ -6,6 +6,9 @@ use SanderMuller\Mercalli\Exceptions\InvalidModel;
 
 final readonly class Element
 {
+    /** External storage that every hosting platform uses: shown on L0 and linked to each platform's compute. */
+    public const string SHARED_STORAGE_TAG = 'shared-storage';
+
     /**
      * @param  list<string>  $tags  tag names without the leading `#`
      * @param  array<string, string>  $metadata

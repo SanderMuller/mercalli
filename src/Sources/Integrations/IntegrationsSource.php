@@ -94,10 +94,21 @@ final readonly class IntegrationsSource implements Source
     #[Override]
     public function contribute(ArchitectureBuilder $builder): void
     {
+        $configuredCategories = $this->configuredCategories();
         $integrations = $this->detect();
 
         if ($integrations === []) {
             return;
+        }
+
+        $titles = IntegrationSet::CATEGORIES;
+
+        foreach ($configuredCategories as $category => [$title, $members]) {
+            $titles[$category] = $title;
+
+            foreach ($members as $member) {
+                ($integrations[Integration::keyOf($member)] ?? null)?->moveTo($category);
+            }
         }
 
         $origin = Origin::source('integrations');
@@ -107,7 +118,7 @@ final readonly class IntegrationsSource implements Source
             $category = $integration->category();
 
             if (! $builder->has(Integration::categoryId($category))) {
-                $builder->element(new Element(Integration::categoryId($category), 'container', IntegrationSet::CATEGORIES[$category]), $origin);
+                $builder->element(new Element(Integration::categoryId($category), 'container', $titles[$category]), $origin);
             }
 
             $builder
@@ -235,6 +246,49 @@ final readonly class IntegrationsSource implements Source
         }
 
         return $configured;
+    }
+
+    /**
+     * mercalli.integration_categories: category title → the integrations (title or key) in it.
+     *
+     * @return array<string, array{string, list<string>}> category key → [title, members]
+     */
+    private function configuredCategories(): array
+    {
+        $configured = $this->config->get('mercalli.integration_categories', []);
+        $error = 'mercalli.integration_categories must map a category title to a list of integration names.';
+
+        if (! is_array($configured)) {
+            throw new InvalidConfig($error);
+        }
+
+        $categories = [];
+        $placed = [];
+
+        foreach ($configured as $title => $members) {
+            if (! is_string($title) || Integration::keyOf($title) === '' || ! is_array($members) || ! array_is_list($members)) {
+                throw new InvalidConfig($error);
+            }
+
+            foreach ($members as $member) {
+                if (! is_string($member) || Integration::keyOf($member) === '') {
+                    throw new InvalidConfig($error);
+                }
+
+                $key = Integration::keyOf($member);
+
+                if (isset($placed[$key])) {
+                    throw new InvalidConfig("mercalli.integration_categories puts '{$member}' in both '{$placed[$key]}' and '{$title}'.");
+                }
+
+                $placed[$key] = $title;
+            }
+
+            /** @var list<string> $members */
+            $categories[Integration::keyOf($title)] = [$title, $members];
+        }
+
+        return $categories;
     }
 
     /**

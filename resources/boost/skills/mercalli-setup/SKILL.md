@@ -46,6 +46,9 @@ propose, each with a one-line reason:
   default for the repository; it is the user's step, not an edit the agent makes.
 - **`integrations`** — a package → title entry for each integration package that Mercalli does not
   know. Run Step 3 first and add entries only for integrations that are missing from `integrations.c4`.
+- **`integration_categories`** — when `integrations.c4` has many of the app's own systems under
+  Other, propose categories for them (for example `'Insurers' => ['ASR AOV', 'Movir']`). Use the
+  titles from `integrations.c4`.
 - **`incidents`** — the app's own categories (for example SSO, provisioning, payments). Put the key
   words of the error text in `symptoms`: LikeC4 search matches every word.
 

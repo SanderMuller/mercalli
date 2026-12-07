@@ -56,6 +56,14 @@ return [
     'integrations' => [],
 
     /*
+    | Category title → the integrations (by title or key) in it. Wins over the built-in categories
+    | (AI, Identity and SSO, Learning standards, Payments, …), so the app can group its own
+    | systems instead of leaving them in Other. Example:
+    | 'Insurers' => ['ASR AOV', 'Movir'],
+    */
+    'integration_categories' => [],
+
+    /*
     | Incident catalog, merged over the default categories (ai, database, migration, deploy,
     | compute, queue, scheduler, cache, storage, timeout, and failover with a secondary platform). Set a
     | default to false to remove it, or give its slug to change some of its fields.
