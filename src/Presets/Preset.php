@@ -1,0 +1,21 @@
+<?php declare(strict_types=1);
+
+namespace SanderMuller\Mercalli\Presets;
+
+use SanderMuller\Mercalli\Model\ArchitectureBuilder;
+
+interface Preset
+{
+    /** The top-level container under `gen` (`vapor` → `gen.vapor`). */
+    public function container(): string;
+
+    public function contribute(ArchitectureBuilder $builder, HostingRole $role): void;
+
+    /** The element that receives traffic from outside; the failover flow switches between these. */
+    public function entryId(): string;
+
+    /** The element that runs the app's HTTP requests. */
+    public function computeId(): string;
+
+    public function databaseId(): string;
+}

@@ -1,0 +1,69 @@
+<?php declare(strict_types=1);
+
+namespace SanderMuller\Mercalli\Incidents;
+
+use SanderMuller\Mercalli\Exceptions\InvalidModel;
+use SanderMuller\Mercalli\Model\Architecture;
+use SanderMuller\Mercalli\Model\Element;
+use SanderMuller\Mercalli\Model\Flow;
+use SanderMuller\Mercalli\Model\Id;
+
+/**
+ * Writes the catalog into the model: one `incidentCategory` element per category, with the
+ * symptoms in the description so that LikeC4 search finds the category from error text.
+ */
+final class IncidentElements
+{
+    public const string CONTAINER = Id::ROOT . '.incidents';
+
+    /** Runs after the build, because the highlight views depend on the final tags. */
+    public static function addTo(Architecture $architecture): Architecture
+    {
+        if ($architecture->incidents->categories === []) {
+            return $architecture;
+        }
+
+        if (isset($architecture->elements[self::CONTAINER])) {
+            throw new InvalidModel("'" . self::CONTAINER . "' is reserved for the incident catalog.");
+        }
+
+        $elements = [self::CONTAINER => new Element(self::CONTAINER, 'container', 'Incident categories', 'Pick the category that matches the symptoms; its highlight views show the affected parts.')];
+
+        foreach ($architecture->incidents->categories as $category) {
+            $element = self::category($architecture, $category);
+            $elements[$element->id] = $element;
+        }
+
+        return $architecture->withElements($elements);
+    }
+
+    private static function category(Architecture $architecture, IncidentCategory $category): Element
+    {
+        $views = array_map(static fn (HighlightView $view): string => $view->id, HighlightViews::of($architecture, $category));
+        $metadata = array_filter([
+            'incidentTag' => $category->tag(),
+            'checks' => $category->checks,
+            'whereToLook' => $category->whereToLook,
+            'relatedFlows' => implode(', ', self::flowViews($architecture, $category->relatedFlows)),
+            'highlightViews' => implode(', ', $views),
+        ], static fn (string $value): bool => $value !== '');
+
+        return new Element(Id::child(self::CONTAINER, $category->slug), 'incidentCategory', $category->title, "Symptoms: {$category->symptoms}", metadata: $metadata);
+    }
+
+    /**
+     * @param  list<string>  $names
+     * @return list<string>
+     */
+    private static function flowViews(Architecture $architecture, array $names): array
+    {
+        $views = [];
+
+        foreach ($names as $name) {
+            $matching = array_filter($architecture->flows, static fn (Flow $flow): bool => $flow->name === $name);
+            $views = [...$views, ...($matching === [] ? [$name] : array_keys($matching))];
+        }
+
+        return array_values(array_unique($views));
+    }
+}

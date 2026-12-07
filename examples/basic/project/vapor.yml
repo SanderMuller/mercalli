@@ -1,0 +1,40 @@
+id: 1
+name: sample
+asset-domain: assets.example.com
+environments:
+  production:
+    memory: 1024
+    cli-memory: 512
+    timeout: 30
+    cli-timeout: 120
+    queue-timeout: 900
+    runtime: docker-arm
+    database: production-aurora
+    cache: production-cache
+    domain: app.example.com
+    queues:
+      - production_default
+      - production_mail
+    firewall:
+      rate-limit: 1000
+      bot-control: [CategoryAdvertising, CategorySearchEngine]
+    build:
+      - 'composer install --no-dev'
+      - 'php artisan event:cache'
+    deploy:
+      - 'php artisan migrate --force'
+      - 'php artisan deployment:successful --vapor'
+  staging:
+    memory: 512
+    timeout: 30
+    cli-timeout: 120
+    runtime: docker-arm
+    database: staging-db
+    scheduler: false
+    queues:
+      - staging_default
+      - staging_mail
+    build:
+      - 'composer install'
+    deploy:
+      - 'php artisan migrate --force'

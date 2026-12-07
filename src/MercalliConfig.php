@@ -1,0 +1,140 @@
+<?php declare(strict_types=1);
+
+namespace SanderMuller\Mercalli;
+
+use Illuminate\Contracts\Config\Repository;
+use SanderMuller\Mercalli\Exceptions\InvalidConfig;
+use SanderMuller\Mercalli\Presets\LaravelCloudPreset;
+use SanderMuller\Mercalli\Presets\Preset;
+use SanderMuller\Mercalli\Presets\VaporPreset;
+
+final readonly class MercalliConfig
+{
+    private const array PRESETS = [
+        'vapor' => VaporPreset::class,
+        'laravel-cloud' => LaravelCloudPreset::class,
+    ];
+
+    /**
+     * @param  array<string, bool>  $sources
+     * @param  array<mixed>  $incidents
+     */
+    public function __construct(
+        public string $path,
+        public string $name,
+        public ?Preset $primary,
+        public ?Preset $secondary,
+        public array $sources,
+        public array $incidents,
+        public string $likec4Version,
+        public ?string $likec4Binary,
+        public string $buildPath,
+    ) {}
+
+    public static function fromRepository(Repository $config): self
+    {
+        $primary = self::preset($config->get('mercalli.hosting.primary'), 'primary');
+        $secondary = self::preset($config->get('mercalli.hosting.secondary'), 'secondary');
+
+        if ($primary === null && $secondary !== null) {
+            throw new InvalidConfig('mercalli.hosting.secondary needs a primary platform.');
+        }
+
+        if ($primary !== null && $secondary !== null && $primary::class === $secondary::class) {
+            throw new InvalidConfig('mercalli.hosting.primary and secondary must be different platforms.');
+        }
+
+        $binary = $config->get('mercalli.likec4.binary');
+
+        return new self(
+            self::string($config, 'mercalli.path'),
+            self::name($config),
+            $primary,
+            $secondary,
+            self::sources($config->get('mercalli.sources', [])),
+            self::array($config, 'mercalli.incidents'),
+            self::string($config, 'mercalli.likec4.version'),
+            is_string($binary) && $binary !== '' ? $binary : null,
+            self::string($config, 'mercalli.build_path'),
+        );
+    }
+
+    public function generatedPath(): string
+    {
+        return rtrim($this->path, '/') . '/generated';
+    }
+
+    public function isSourceEnabled(string $key): bool
+    {
+        return $this->sources[$key] ?? false;
+    }
+
+    private static function preset(mixed $key, string $role): ?Preset
+    {
+        if ($key === null) {
+            return null;
+        }
+
+        if (! is_string($key) || ! isset(self::PRESETS[$key])) {
+            $known = implode("', '", array_keys(self::PRESETS));
+
+            throw new InvalidConfig("mercalli.hosting.{$role} must be '{$known}' or null.");
+        }
+
+        return new (self::PRESETS[$key])();
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private static function sources(mixed $sources): array
+    {
+        if (! is_array($sources)) {
+            throw new InvalidConfig('mercalli.sources must be an array of source => bool.');
+        }
+
+        $enabled = [];
+
+        foreach ($sources as $key => $isEnabled) {
+            if (! is_string($key) || ! is_bool($isEnabled)) {
+                throw new InvalidConfig('mercalli.sources must be an array of source => bool.');
+            }
+
+            $enabled[$key] = $isEnabled;
+        }
+
+        return $enabled;
+    }
+
+    private static function name(Repository $config): string
+    {
+        $name = $config->get('mercalli.name') ?? $config->get('app.name');
+
+        return is_string($name) && $name !== '' ? $name : 'Laravel';
+    }
+
+    private static function string(Repository $config, string $key, ?string $default = null): string
+    {
+        $value = $config->get($key) ?? $default;
+
+        if (! is_string($value) || $value === '') {
+            throw new InvalidConfig("{$key} must be a non-empty string.");
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function array(Repository $config, string $key): array
+    {
+        $value = $config->get($key, []);
+
+        if (! is_array($value)) {
+            throw new InvalidConfig("{$key} must be an array.");
+        }
+
+        return $value;
+    }
+}

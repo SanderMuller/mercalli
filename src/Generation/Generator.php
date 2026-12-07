@@ -1,0 +1,106 @@
+<?php declare(strict_types=1);
+
+namespace SanderMuller\Mercalli\Generation;
+
+use SanderMuller\Mercalli\Emission\C4Emitter;
+use SanderMuller\Mercalli\Exceptions\InvalidConfig;
+use SanderMuller\Mercalli\Exceptions\MercalliException;
+use SanderMuller\Mercalli\Exceptions\SourceFailed;
+use SanderMuller\Mercalli\Incidents\IncidentCatalog;
+use SanderMuller\Mercalli\Incidents\IncidentElements;
+use SanderMuller\Mercalli\MercalliConfig;
+use SanderMuller\Mercalli\Model\ArchitectureBuilder;
+use SanderMuller\Mercalli\Model\Element;
+use SanderMuller\Mercalli\Model\Flow;
+use SanderMuller\Mercalli\Model\FlowStep;
+use SanderMuller\Mercalli\Model\Id;
+use SanderMuller\Mercalli\Model\Origin;
+use SanderMuller\Mercalli\Presets\HostingRole;
+use SanderMuller\Mercalli\Presets\Preset;
+use SanderMuller\Mercalli\Sources\SourceRegistry;
+use Throwable;
+
+/** Builds the whole generated model in memory. Nothing here writes a file. */
+final readonly class Generator
+{
+    public function __construct(
+        private SourceRegistry $sources,
+        private C4Emitter $emitter,
+    ) {}
+
+    public function generate(MercalliConfig $config): GenerationResult
+    {
+        $builder = new ArchitectureBuilder();
+        $builder
+            ->element(new Element(Id::ROOT, 'system', $config->name), Origin::preset('mercalli'))
+            ->element(new Element(Id::ROOT . '.app', 'container', 'Laravel app', 'The code of the app: entry points, jobs, commands and integrations.', 'Laravel'), Origin::preset('mercalli'));
+
+        $config->primary?->contribute($builder, HostingRole::Primary);
+        $config->secondary?->contribute($builder, HostingRole::Secondary);
+
+        if ($config->primary !== null && $config->secondary !== null) {
+            $this->addFailover($builder, $config->primary, $config->secondary);
+        }
+
+        $absent = $this->runSources($config, $builder);
+
+        $architecture = IncidentElements::addTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null)));
+
+        return new GenerationResult($this->emitter->emit($architecture), $absent);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function runSources(MercalliConfig $config, ArchitectureBuilder $builder): array
+    {
+        $absent = [];
+        $this->assertKnownSources($config);
+
+        foreach ($this->sources->enabled($config->isSourceEnabled(...)) as $source) {
+            try {
+                if (! $source->isPresent()) {
+                    $absent[$source->key()] = $source->absentReason();
+
+                    continue;
+                }
+
+                $source->contribute($builder);
+            } catch (MercalliException $exception) {
+                throw $exception;
+            } catch (Throwable $exception) {
+                throw new SourceFailed("Source '{$source->key()}' failed: {$exception->getMessage()}", previous: $exception);
+            }
+        }
+
+        ksort($absent);
+
+        return $absent;
+    }
+
+    /** `events` is no source: it lets the integrations source match listeners. */
+    private function assertKnownSources(MercalliConfig $config): void
+    {
+        $known = [...$this->sources->keys(), 'events'];
+        $unknown = array_diff(array_keys($config->sources), $known);
+
+        if ($unknown !== []) {
+            throw new InvalidConfig("Unknown key '" . implode("', '", $unknown) . "' in mercalli.sources. Known: " . implode(', ', $known) . '.');
+        }
+    }
+
+    private function addFailover(ArchitectureBuilder $builder, Preset $primary, Preset $secondary): void
+    {
+        $origin = Origin::preset('mercalli');
+
+        $builder
+            ->tag($primary->entryId(), 'incident-failover')
+            ->tag($secondary->entryId(), 'incident-failover')
+            ->relation($primary->entryId(), $secondary->entryId(), 'fails over to')
+            ->flow(new Flow('failover', $secondary->container(), 'Flow: failover to the secondary hosting', [
+                new FlowStep($primary->entryId(), $secondary->entryId(), 'switch traffic', 'Risk: DNS TTL delays the switch; sessions and cache are not shared between the platforms.'),
+                new FlowStep($secondary->entryId(), $secondary->computeId(), 'serve requests', 'Risk: the secondary must run the same release as the primary.'),
+                new FlowStep($secondary->computeId(), $secondary->databaseId(), 'read/write', 'Risk: the secondary database must hold current data. Describe the data path in a hand-written flow.'),
+            ]), $origin);
+    }
+}

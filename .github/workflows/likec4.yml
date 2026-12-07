@@ -1,0 +1,65 @@
+name: likec4
+
+permissions:
+  contents: read
+
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'config/**'
+      - 'examples/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/likec4.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'config/**'
+      - 'examples/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/likec4.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  likec4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: Example model on the pinned LikeC4
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          composer update --prefer-dist --no-interaction
+          npm ci
+
+      - name: Generated example is current and validates through mercalli:validate
+        run: vendor/bin/phpunit --filter 'ExampleModelTest|LikeC4ValidationTest|SecretLeakTest'
+
+      - name: Validate the example model
+        run: npm run validate:example
+
+      - name: MCP triage contract
+        run: npm run test:mcp

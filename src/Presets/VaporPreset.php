@@ -1,0 +1,137 @@
+<?php declare(strict_types=1);
+
+namespace SanderMuller\Mercalli\Presets;
+
+use Override;
+use SanderMuller\Mercalli\Model\ArchitectureBuilder;
+use SanderMuller\Mercalli\Model\DeploymentEnvironment;
+use SanderMuller\Mercalli\Model\Element;
+use SanderMuller\Mercalli\Model\Flow;
+use SanderMuller\Mercalli\Model\FlowStep;
+use SanderMuller\Mercalli\Model\Origin;
+
+/**
+ * Laravel Vapor on AWS. The vapor source adds the declared resource names as metadata and queues
+ * as children of the SQS element, and replaces the placeholder production environment.
+ */
+final readonly class VaporPreset implements Preset
+{
+    private const string ID = 'gen.vapor';
+
+    #[Override]
+    public function container(): string
+    {
+        return 'vapor';
+    }
+
+    #[Override]
+    public function entryId(): string
+    {
+        return self::ID . '.api_gateway';
+    }
+
+    #[Override]
+    public function computeId(): string
+    {
+        return self::ID . '.http_lambda';
+    }
+
+    #[Override]
+    public function databaseId(): string
+    {
+        return self::ID . '.database';
+    }
+
+    #[Override]
+    public function contribute(ArchitectureBuilder $builder, HostingRole $role): void
+    {
+        $origin = Origin::preset('vapor');
+        $id = self::ID;
+
+        $elements = [
+            new Element($id, 'container', 'AWS via Vapor', ucfirst($role->value) . ' hosting.', 'Laravel Vapor'),
+            new Element("{$id}.api_gateway", 'component', 'API Gateway', 'Receives HTTP requests and invokes the HTTP function.', 'AWS API Gateway', ['incident-timeout']),
+            new Element("{$id}.http_lambda", 'component', 'HTTP function', 'Runs web and API requests.', 'AWS Lambda', ['incident-compute', 'incident-timeout']),
+            new Element("{$id}.queue_lambda", 'component', 'Queue function', 'Runs queued jobs that SQS delivers.', 'AWS Lambda', ['incident-compute', 'incident-queue', 'incident-timeout']),
+            new Element("{$id}.cli_lambda", 'component', 'CLI function', 'Runs artisan commands, the scheduler and deploy hooks.', 'AWS Lambda', ['incident-compute', 'incident-deploy', 'incident-migration', 'incident-scheduler', 'incident-timeout']),
+            new Element("{$id}.scheduler", 'component', 'Scheduler', 'Invokes the CLI function every minute to run schedule:run.', 'AWS EventBridge', ['incident-scheduler']),
+            new Element("{$id}.sqs", 'queue', 'SQS', 'Queues the jobs that the app dispatches.', 'AWS SQS', ['incident-queue']),
+            new Element("{$id}.database", 'database', 'Database', 'Relational database of the app.', 'AWS RDS', ['incident-database', 'incident-migration']),
+            new Element("{$id}.cache", 'database', 'Cache', 'Cache, locks and sessions.', 'DynamoDB or ElastiCache', ['incident-cache']),
+            new Element("{$id}.s3", 'storage', 'S3', 'Asset files of each release and the app storage disks.', 'AWS S3', ['incident-storage']),
+            new Element("{$id}.cloudfront", 'component', 'CloudFront', 'Serves the release assets.', 'AWS CloudFront', ['incident-storage']),
+            new Element("{$id}.deployer", 'component', 'Vapor deployment', 'Builds the release, uploads assets, runs deploy hooks and activates the release.', 'Vapor CLI and Vapor', ['incident-deploy']),
+        ];
+
+        foreach ($elements as $element) {
+            $builder->element($element, $origin);
+        }
+
+        $builder
+            ->relation("{$id}.api_gateway", "{$id}.http_lambda", 'invokes')
+            ->relation("{$id}.http_lambda", 'gen.app', 'runs HTTP requests')
+            ->relation("{$id}.queue_lambda", 'gen.app', 'runs jobs')
+            ->relation("{$id}.cli_lambda", 'gen.app', 'runs commands')
+            ->relation("{$id}.http_lambda", "{$id}.database", 'reads/writes')
+            ->relation("{$id}.http_lambda", "{$id}.cache", 'reads/writes')
+            ->relation("{$id}.http_lambda", "{$id}.s3", 'reads/writes files')
+            ->relation("{$id}.http_lambda", "{$id}.sqs", 'dispatches jobs')
+            ->relation("{$id}.sqs", "{$id}.queue_lambda", 'delivers jobs')
+            ->relation("{$id}.queue_lambda", "{$id}.database", 'reads/writes')
+            ->relation("{$id}.queue_lambda", "{$id}.cache", 'reads/writes')
+            ->relation("{$id}.queue_lambda", "{$id}.sqs", 'releases jobs for retry')
+            ->relation("{$id}.scheduler", "{$id}.cli_lambda", 'runs schedule:run')
+            ->relation("{$id}.cli_lambda", "{$id}.database", 'reads/writes, runs migrations')
+            ->relation("{$id}.cli_lambda", "{$id}.sqs", 'dispatches jobs')
+            ->relation("{$id}.cloudfront", "{$id}.s3", 'serves assets from')
+            ->relation("{$id}.deployer", "{$id}.s3", 'uploads assets')
+            ->relation("{$id}.deployer", "{$id}.cli_lambda", 'runs deploy hooks')
+            ->relation("{$id}.deployer", "{$id}.http_lambda", 'activates the release');
+
+        $builder
+            ->platform('vapor', 'Vapor')
+            ->environment(new DeploymentEnvironment('vapor', 'production', [
+                'gen.app', "{$id}.api_gateway", "{$id}.http_lambda", "{$id}.queue_lambda", "{$id}.cli_lambda",
+                "{$id}.scheduler", "{$id}.sqs", "{$id}.database", "{$id}.cache", "{$id}.s3", "{$id}.cloudfront",
+            ]), $origin);
+
+        foreach ($this->flows() as $flow) {
+            $builder->flow($flow, $origin);
+        }
+    }
+
+    /**
+     * @return list<Flow>
+     */
+    private function flows(): array
+    {
+        $id = self::ID;
+
+        return [
+            new Flow('http_request', 'vapor', 'Flow: HTTP request on Vapor', [
+                new FlowStep("{$id}.api_gateway", "{$id}.http_lambda", 'invoke', 'Risk: API Gateway stops waiting after 29 seconds; the function timeout comes from vapor.yml.'),
+                new FlowStep("{$id}.http_lambda", 'gen.app', 'handle the request'),
+                new FlowStep("{$id}.http_lambda", "{$id}.database", 'query', 'Risk: connection limit and slow queries.'),
+                new FlowStep("{$id}.http_lambda", "{$id}.cache", 'read/write cache'),
+                new FlowStep("{$id}.http_lambda", "{$id}.sqs", 'dispatch a job'),
+            ]),
+            new Flow('queue_job', 'vapor', 'Flow: queued job on Vapor', [
+                new FlowStep("{$id}.http_lambda", "{$id}.sqs", 'dispatch'),
+                new FlowStep("{$id}.sqs", "{$id}.queue_lambda", 'deliver', 'Risk: a job that runs longer than the queue timeout becomes visible again and runs twice.'),
+                new FlowStep("{$id}.queue_lambda", 'gen.app', 'run the job'),
+                new FlowStep("{$id}.queue_lambda", "{$id}.database", 'read/write'),
+                new FlowStep("{$id}.queue_lambda", "{$id}.sqs", 'release for retry', 'After the last try the job goes to the failed_jobs table.'),
+            ]),
+            new Flow('scheduler', 'vapor', 'Flow: scheduler on Vapor', [
+                new FlowStep("{$id}.scheduler", "{$id}.cli_lambda", 'schedule:run every minute', 'Risk: the CLI timeout stops long tasks; tasks without withoutOverlapping can overlap.'),
+                new FlowStep("{$id}.cli_lambda", 'gen.app', 'run due tasks'),
+                new FlowStep("{$id}.cli_lambda", "{$id}.sqs", 'dispatch queued tasks'),
+            ]),
+            new Flow('deployment', 'vapor', 'Flow: deployment on Vapor', [
+                new FlowStep("{$id}.deployer", "{$id}.s3", 'upload the release assets'),
+                new FlowStep("{$id}.deployer", "{$id}.cli_lambda", 'run deploy hooks', 'Hooks run on the new release before it is active. A failing hook stops the deploy; earlier hooks are not rolled back.'),
+                new FlowStep("{$id}.deployer", "{$id}.http_lambda", 'activate the release', 'Risk: requests of the old release are still in flight against the new schema.'),
+            ]),
+        ];
+    }
+}

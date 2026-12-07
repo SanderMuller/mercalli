@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "description": "Dev toolchain for mercalli: validates the example model and runs the LikeC4 MCP triage contract test.",
+  "scripts": {
+    "validate:example": "likec4 validate examples/basic",
+    "test:mcp": "node tests/Mcp/triage-contract.mjs examples/basic"
+  },
+  "devDependencies": {
+    "likec4": "1.61.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

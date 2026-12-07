@@ -1,0 +1,225 @@
+<?php declare(strict_types=1);
+
+namespace SanderMuller\Mercalli\Tests\Feature\Sources;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use SanderMuller\Mercalli\Tests\TestCase;
+
+final class VaporSourceTest extends TestCase
+{
+    private const string MANIFEST = <<<'YAML'
+        id: 1
+        name: sample
+        asset-domain: assets.example.com
+        environments:
+          production:
+            memory: 1024
+            cli-timeout: 120
+            timeout: 30
+            runtime: docker-arm
+            database: production-aurora
+            cache: production-cache
+            domain: [app.example.com]
+            queues:
+              - production_default
+              - production-stats: 5
+            firewall:
+              rate-limit: 1000
+              bot-control: [CategoryAdvertising]
+            build:
+              - 'composer install --no-dev'
+            deploy:
+              - 'php artisan migrate --force'
+              - 'php artisan deployment:successful --vapor'
+          staging:
+            memory: 512
+            cli-timeout: 120
+            timeout: 30
+            runtime: docker-arm
+            database: staging-db
+            scheduler: false
+            queues: [staging_default]
+        YAML;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config()->set('mercalli.sources', ['vapor' => true]);
+    }
+
+    public function test_without_vapor_yml_the_source_is_reported_and_the_preset_stays(): void
+    {
+        $this->project();
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('no vapor.yml in the project root')
+            ->assertSuccessful();
+
+        $this->assertStringContainsString("sqs = queue 'SQS'", $this->generated('vapor.c4'));
+        $this->assertStringNotContainsString('metadata', $this->generated('vapor.c4'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function wrongShapes(): iterable
+    {
+        yield 'no environments key' => ["id: 1\n", 'vapor.yml has no environments map'];
+        yield 'environments is a string' => ["environments: oops\n", 'vapor.yml has no environments map'];
+        yield 'environments is a list' => ["environments:\n  - production\n", 'must be a map of name → settings'];
+        yield 'domain is a URL with credentials' => ["environments:\n  production:\n    domain: 'https://user:pass@app.example.com'\n", 'vapor.yml domain of environment production must be a host name'];
+        yield 'deploy hook is a map' => ["environments:\n  production:\n    deploy:\n      - { run: migrate }\n", 'vapor.yml deploy of environment production must be a list of commands'];
+    }
+
+    #[DataProvider('wrongShapes')]
+    public function test_valid_yaml_of_the_wrong_shape_stops_the_run(string $manifest, string $message): void
+    {
+        $this->project(['vapor.yml' => $manifest]);
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain($message)
+            ->assertFailed();
+
+        $this->assertDirectoryDoesNotExist($this->generatedPath());
+    }
+
+    public function test_a_yaml_error_does_not_print_the_broken_line(): void
+    {
+        $this->project(['vapor.yml' => "environments:\n  production:\n    build:\n    - COMPOSER_AUTH=yaml-secret composer install\n   bad: [\n"]);
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('vapor.yml cannot be read: invalid YAML at line')
+            ->doesntExpectOutputToContain('yaml-secret')
+            ->assertFailed();
+    }
+
+    public function test_queues_switched_off_leave_sqs_and_the_queue_lambda_out_of_the_environment(): void
+    {
+        $this->project(['vapor.yml' => "environments:\n  production:\n    queues: false\n"]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $vapor = $this->generated('vapor.c4');
+
+        $this->assertStringContainsString('instanceOf gen.vapor.http_lambda', $vapor);
+        $this->assertStringNotContainsString('instanceOf gen.vapor.sqs', $vapor);
+        $this->assertStringNotContainsString('instanceOf gen.vapor.queue_lambda', $vapor);
+    }
+
+    public function test_two_queues_with_the_same_id_stop_the_run_and_name_both(): void
+    {
+        $this->project(['vapor.yml' => "environments:\n  production:\n    queues: ['ai chat', ai_chat]\n"]);
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain("('ai chat' and 'ai_chat')")
+            ->assertFailed();
+    }
+
+    public function test_a_broken_vapor_yml_stops_the_run_and_keeps_the_last_output(): void
+    {
+        $root = $this->project(['vapor.yml' => self::MANIFEST]);
+        $this->command('mercalli:generate')->assertSuccessful();
+        $before = $this->snapshot();
+
+        file_put_contents("{$root}/vapor.yml", "environments:\n  production: [\n");
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('vapor.yml cannot be read')
+            ->assertFailed();
+
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_a_removed_queue_drops_its_element(): void
+    {
+        $root = $this->project(['vapor.yml' => self::MANIFEST]);
+        $this->command('mercalli:generate')->assertSuccessful();
+        $this->assertStringContainsString("stats = queue 'stats'", $this->generated('vapor.c4'));
+
+        file_put_contents("{$root}/vapor.yml", str_replace("      - production-stats: 5\n", '', self::MANIFEST));
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertStringNotContainsString("stats = queue 'stats'", $this->generated('vapor.c4'));
+        $this->assertStringContainsString("default = queue 'default'", $this->generated('vapor.c4'));
+    }
+
+    public function test_each_environment_is_a_deployment_environment_and_queues_carry_their_prefixed_names(): void
+    {
+        $this->project(['vapor.yml' => self::MANIFEST]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $vapor = $this->generated('vapor.c4');
+
+        $this->assertStringContainsString("production = environment 'production'", $vapor);
+        $this->assertStringContainsString("staging = environment 'staging'", $vapor);
+        $this->assertStringContainsString("description 'SQS queue. Names per environment: production: production_default · staging: staging_default.'", $vapor);
+        $this->assertStringContainsString("memory 'production: 1024 MB · staging: 512 MB'", $vapor);
+        $this->assertStringContainsString("cliTimeout '120 s'", $vapor);
+        $this->assertStringContainsString("names 'production: production-aurora · staging: staging-db'", $vapor);
+        $this->assertStringContainsString("enabledIn 'production: on · staging: off'", $vapor);
+        $this->assertStringContainsString("firewall 'production: rate limit 1000, 1 bot-control rules'", $vapor);
+        $this->assertStringContainsString("assetDomain 'assets.example.com'", $vapor);
+    }
+
+    public function test_a_migrate_hook_adds_the_risk_note_to_the_deploy_flow(): void
+    {
+        $this->project(['vapor.yml' => self::MANIFEST]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $vapor = $this->generated('vapor.c4');
+
+        $this->assertStringContainsString("title 'Flow: deployment on Vapor (production hooks)'", $vapor);
+        $this->assertStringContainsString("gen.vapor.deployer -> gen.vapor.cli_lambda 'deploy hook: migrate'", $vapor);
+        $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.vapor.database 'migrate'", $vapor);
+        $this->assertStringContainsString('the CLI timeout (120 s) can stop a migration halfway', $vapor);
+        $this->assertStringContainsString("'deploy hook: deployment:successful'", $vapor);
+        $this->assertStringContainsString("deployHooks 'production: migrate, deployment:successful'", $vapor);
+        $this->assertStringNotContainsString('--force', $vapor);
+        $this->assertStringNotContainsString('--no-dev', $vapor);
+    }
+
+    public function test_the_queue_of_a_job_family_comes_from_the_job_source(): void
+    {
+        $this->project([
+            'vapor.yml' => self::MANIFEST,
+            'app/Jobs/Stats/AggregateViews.php' => <<<'PHP'
+                <?php
+                namespace App\Jobs\Stats;
+                use Illuminate\Contracts\Queue\ShouldQueue;
+                final class AggregateViews implements ShouldQueue
+                {
+                    public $queue = 'stats';
+                }
+                PHP,
+        ]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertStringContainsString("jobFamilies 'Jobs\\\\Stats'", $this->generated('vapor.c4'));
+    }
+
+    public function test_local_drivers_from_the_app_config_never_reach_the_model(): void
+    {
+        $this->project(['vapor.yml' => self::MANIFEST]);
+        config()->set('cache.default', 'redis');
+        config()->set('queue.default', 'beanstalkd');
+        config()->set('database.default', 'sqlite');
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $output = implode("\n", $this->snapshot());
+
+        foreach (['redis', 'beanstalkd', 'sqlite'] as $driver) {
+            $this->assertStringNotContainsString($driver, $output);
+        }
+    }
+
+    public function test_vapor_yml_without_a_vapor_platform_in_the_config_fails_with_a_clear_message(): void
+    {
+        $this->project(['vapor.yml' => self::MANIFEST]);
+        config()->set('mercalli.hosting.primary', 'laravel-cloud');
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('mercalli.hosting has no vapor platform')
+            ->assertFailed();
+    }
+}

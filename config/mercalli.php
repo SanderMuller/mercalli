@@ -1,0 +1,86 @@
+<?php declare(strict_types=1);
+
+return [
+    /*
+    | Directory of the model. Mercalli writes only to its `generated/` subdirectory; every other
+    | `.c4` file in it is hand-written and Mercalli never changes it.
+    */
+    'path' => base_path('architecture'),
+
+    /*
+    | Title of the app system in the model. Null uses app.name.
+    */
+    'name' => null,
+
+    /*
+    | Hosting presets: 'vapor', 'laravel-cloud' or null. A secondary platform adds the failover
+    | flow and the failover incident category.
+    */
+    'hosting' => [
+        'primary' => 'vapor',
+        'secondary' => null,
+    ],
+
+    /*
+    | Sources that detect facts the app declares. A source that is switched on but absent (no
+    | vapor.yml, for example) is reported and skipped. A source that is present but fails stops the
+    | run, and nothing is written. Optional sources change the output only when switched on here.
+    | `events` is not a source: it lets the integrations source match listener namespaces.
+    */
+    'sources' => [
+        'vapor' => true,
+        'routes' => true,
+        'schedule' => true,
+        'events' => true,
+        'integrations' => true,
+        'brain' => false,
+        'cloud' => false,
+    ],
+
+    /*
+    | The cloud source reads one Laravel Cloud environment through the Cloud CLI (laravel/cloud-cli,
+    | logged in with `cloud auth`). Use the environment ID (env-…): `cloud environment:list --json`
+    | lists them. Set `binary` to the full path when `cloud` is not on the PATH of PHP.
+    */
+    'cloud' => [
+        'environment' => null,
+        'binary' => 'cloud',
+    ],
+
+    /*
+    | Package → integration names, merged over Mercalli's own map. Example:
+    | 'acme/lms-client' => 'LMS',
+    */
+    'integrations' => [],
+
+    /*
+    | Incident catalog, merged over the default categories (database, migration, deploy, compute,
+    | queue, scheduler, cache, storage, timeout, and failover with a secondary platform). Set a
+    | default to false to remove it, or give its slug to change some of its fields.
+    |
+    | 'sso' => [
+    |     'title' => 'Authentication / SSO',
+    |     'symptoms' => 'SAML login fails, invalid signature, OIDC token rejected, redirect loop.',
+    |     'checks' => 'IdP certificate dates; clock skew; recent changes to the SSO config.',
+    |     'where_to_look' => 'Sentry issues of the SSO routes; IdP logs.',
+    |     'related_flows' => ['http_request'],
+    | ],
+    |
+    | LikeC4 search matches every word, so put the key words of the error text in the symptoms.
+    */
+    'incidents' => [],
+
+    /*
+    | LikeC4 runs through npx at this exact version. Set `binary` to a local likec4 executable to
+    | skip npx (for example node_modules/.bin/likec4).
+    */
+    'likec4' => [
+        'version' => '1.61.1',
+        'binary' => null,
+    ],
+
+    /*
+    | Output directory of mercalli:build (a single offline HTML file).
+    */
+    'build_path' => base_path('build/architecture'),
+];
