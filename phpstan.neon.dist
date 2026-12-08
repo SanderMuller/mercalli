@@ -7,7 +7,7 @@ includes:
 
 rules:
     # Hand-picked symplify/phpstan-rules rules (its rule sets are off, see
-    # parameters.symplify). The list is hihaho/phpstan.neon's.
+    # parameters.symplify).
     - Symplify\PHPStanRules\Rules\StringFileAbsolutePathExistsRule
     - Symplify\PHPStanRules\Rules\Complexity\NoArrayMapWithArrayCallableRule
     - Symplify\PHPStanRules\Rules\Complexity\ForbiddenArrayMethodCallRule
@@ -84,7 +84,7 @@ parameters:
                 - tests/*
             reportUnmatched: false
         # NoDynamicNameRule (registered above) fires on the dynamic dispatch test
-        # helpers use. hihaho/phpstan.neon scopes the same identifier out of tests/.
+        # helpers use.
         -
             identifier: symplify.noDynamicName
             paths:
