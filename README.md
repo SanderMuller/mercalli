@@ -67,6 +67,9 @@ the owner is not reachable. A part names one area or a list of areas under `cont
 take the same contacts unless they name their own, so one `contact` on `gen.vapor` covers every Vapor
 part. `contact: []` gives a part and its child parts no contacts. The guide, triage and the incident views show the contacts before the steps.
 
+In the incident guide, `note`, `access` and `contact` show inline Markdown: `code`, **bold** and
+[links](https://example.com). `fix` steps show full Markdown, with lists and headings.
+
 `fix` steps go before the general steps of the hosting preset. Steps under a category also put the
 part in that category, so it shows in that incident and its views. Set `mercalli.viewer_url` to the
 address of the published map (for the build: `https://…/map.html#`) to get full links in triage.
