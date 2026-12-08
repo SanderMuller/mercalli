@@ -4,6 +4,8 @@ namespace SanderMuller\Mercalli\Generation;
 
 use SanderMuller\Mercalli\Exceptions\InvalidConfig;
 use SanderMuller\Mercalli\Model\Architecture;
+use SanderMuller\Mercalli\Model\Element;
+use SanderMuller\Mercalli\Model\Id;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
@@ -11,22 +13,31 @@ use Symfony\Component\Yaml\Yaml;
  * `notes.yml` next to the model: what the team knows about a generated part and code cannot show —
  * a note, how to get access, links to documentation, and the app's own steps to fix an incident.
  * The file lives in the repository, so the notes are reviewed and shared like the model.
+ *
+ * The reserved key `contacts` names the people to contact per area, the owner first. A part names
+ * its areas under `contact`, and its child parts take the same contacts unless they name their own.
  */
 final readonly class Notes
 {
     public const string FILE = 'notes.yml';
 
-    private const array FIELDS = ['note', 'access', 'links', 'fix'];
+    public const string CONTACTS = 'contacts';
+
+    /** The metadata key of the people to contact for a part. */
+    public const string CONTACT = 'contact';
+
+    private const array FIELDS = ['note', 'access', 'contact', 'links', 'fix'];
 
     /**
-     * @param  array<string, array{note: string, access: string, links: array<string, string>, fix: array<string, string>}>  $entries  element ID → notes
+     * @param  array<string, array{note: string, access: string, contact: list<string>|null, links: array<string, string>, fix: array<string, string>}>  $entries  element ID → notes
+     * @param  array<string, non-empty-list<string>>  $contacts  area → people to contact, the owner first
      */
-    private function __construct(private array $entries) {}
+    private function __construct(private array $entries, private array $contacts) {}
 
     public static function fromFile(string $path): self
     {
         if (! is_file($path)) {
-            return new self([]);
+            return new self([], []);
         }
 
         try {
@@ -39,6 +50,8 @@ final readonly class Notes
             throw new InvalidConfig(self::FILE . ' must map element IDs to notes.');
         }
 
+        $contacts = self::contacts($data[self::CONTACTS] ?? []);
+        unset($data[self::CONTACTS]);
         $entries = [];
 
         foreach ($data as $id => $entry) {
@@ -47,9 +60,14 @@ final readonly class Notes
             }
 
             $entries[$id] = self::entry($id, $entry);
+            $unknown = array_diff($entries[$id]['contact'] ?? [], array_keys($contacts));
+
+            if ($unknown !== []) {
+                throw new InvalidConfig(self::FILE . " entry {$id}: contact names unknown areas: " . implode(', ', $unknown) . '. Add them under ' . self::CONTACTS . ', or use one of: ' . ($contacts === [] ? 'none yet' : implode(', ', array_keys($contacts))) . '.');
+            }
         }
 
-        return new self($entries);
+        return new self($entries, $contacts);
     }
 
     public function applyTo(Architecture $architecture): Architecture
@@ -71,12 +89,93 @@ final readonly class Notes
                 ->withNotes($entry['fix'], $entry['links']);
         }
 
-        return $elements === [] ? $architecture : $architecture->withElements($elements);
+        $architecture = $elements === [] ? $architecture : $architecture->withElements($elements);
+
+        return $architecture->withElements($this->contactsOf($architecture));
+    }
+
+    /**
+     * Every part under a part with contacts, itself included, gets the contacts of the nearest one.
+     * An empty `contact` on a part stops that: the part and its child parts get no contacts.
+     *
+     * @return array<string, Element>
+     */
+    private function contactsOf(Architecture $architecture): array
+    {
+        $areas = array_filter(array_map(static fn (array $entry): ?array => $entry['contact'], $this->entries), static fn (?array $areas): bool => $areas !== null);
+
+        if ($areas === []) {
+            return [];
+        }
+
+        $elements = [];
+
+        foreach ($architecture->elements as $id => $element) {
+            $owner = $id;
+
+            while ($owner !== null && ! isset($areas[$owner])) {
+                $owner = Id::parent($owner);
+            }
+
+            if ($owner !== null && $areas[$owner] !== []) {
+                $elements[$id] = $element->withMetadata([self::CONTACT => $this->contactText($areas[$owner])]);
+            }
+        }
+
+        return $elements;
+    }
+
+    /**
+     * @param  list<string>  $areas
+     */
+    private function contactText(array $areas): string
+    {
+        return implode(' ', array_map(function (string $area): string {
+            $owner = $this->contacts[$area][0];
+            $fallbacks = array_slice($this->contacts[$area], 1);
+
+            return "{$area}: {$owner}." . ($fallbacks === [] ? '' : ' If not reachable: ' . implode(', then ', $fallbacks) . '.');
+        }, $areas));
+    }
+
+    /**
+     * @return array<string, non-empty-list<string>>
+     */
+    private static function contacts(mixed $value): array
+    {
+        $error = self::FILE . ': ' . self::CONTACTS . ' must map an area to the people to contact, the owner first.';
+
+        if (! is_array($value)) {
+            throw new InvalidConfig($error);
+        }
+
+        $contacts = [];
+
+        foreach ($value as $area => $people) {
+            $area = is_string($area) ? trim($area) : $area;
+            $people = is_array($people) ? $people : [$people];
+            $names = array_values(array_filter(
+                array_map(static fn (mixed $person): string => is_string($person) ? trim($person) : '', $people),
+                static fn (string $name): bool => $name !== '',
+            ));
+
+            if (! is_string($area) || $area === '') {
+                throw new InvalidConfig($error);
+            }
+
+            if (! array_is_list($people) || $names === [] || count($names) !== count($people)) {
+                throw new InvalidConfig(self::FILE . ": the area '{$area}' under " . self::CONTACTS . ' must name one person or a list of people, the owner first.');
+            }
+
+            $contacts[$area] = $names;
+        }
+
+        return $contacts;
     }
 
     /**
      * @param  array<mixed>  $entry
-     * @return array{note: string, access: string, links: array<string, string>, fix: array<string, string>}
+     * @return array{note: string, access: string, contact: list<string>|null, links: array<string, string>, fix: array<string, string>}
      */
     private static function entry(string $id, array $entry): array
     {
@@ -97,9 +196,34 @@ final readonly class Notes
         return [
             'note' => self::text($id, $entry, 'note'),
             'access' => self::text($id, $entry, 'access'),
+            self::CONTACT => self::areas($id, $entry),
             'links' => $links,
             'fix' => self::map($id, $entry, 'fix'),
         ];
+    }
+
+    /**
+     * @param  array<mixed>  $entry
+     * @return list<string>|null  null when the entry has no `contact`, an empty list when it clears the contacts
+     */
+    private static function areas(string $id, array $entry): ?array
+    {
+        if (! array_key_exists(self::CONTACT, $entry)) {
+            return null;
+        }
+
+        $value = $entry[self::CONTACT] ?? [];
+        $areas = is_array($value) ? $value : [$value];
+        $names = array_values(array_filter(
+            array_map(static fn (mixed $area): string => is_string($area) ? trim($area) : '', $areas),
+            static fn (string $area): bool => $area !== '',
+        ));
+
+        if (! array_is_list($areas) || count($names) !== count($areas)) {
+            throw new InvalidConfig(self::FILE . " entry {$id}: contact must name an area under " . self::CONTACTS . ', or a list of them.');
+        }
+
+        return array_values(array_unique($names));
     }
 
     /**

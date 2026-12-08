@@ -3,6 +3,9 @@
 namespace SanderMuller\Mercalli\Tests\Feature;
 
 use Illuminate\Support\Facades\Artisan;
+use SanderMuller\Mercalli\Generation\Generator;
+use SanderMuller\Mercalli\Incidents\Triage;
+use SanderMuller\Mercalli\MercalliConfig;
 use SanderMuller\Mercalli\Tests\TestCase;
 
 final class NotesTest extends TestCase
@@ -97,6 +100,88 @@ final class NotesTest extends TestCase
 
         $this->command('mercalli:generate')
             ->expectsOutputToContain("link 'Vault' must be an http or https URL.")
+            ->assertFailed();
+    }
+
+    public function test_contacts_reach_the_part_and_its_child_parts_unless_a_child_names_its_own(): void
+    {
+        $this->notes(<<<'YAML'
+            contacts:
+              Hosting: [Ada Owner, Ben Second, Cy Third]
+              Data: Dee Owner
+            gen.vapor:
+              contact: Hosting
+            gen.vapor.database:
+              contact: [Data, Hosting]
+            YAML);
+
+        Artisan::call('mercalli:triage', ['symptom' => ['deadlock found'], '--json' => true]);
+        /** @var array{matches: list<array{parts: list<array{id: string, contact: string}>}>} $report */
+        $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        $contacts = array_column($report['matches'][0]['parts'], 'contact', 'id');
+
+        $this->assertSame('Data: Dee Owner. Hosting: Ada Owner. If not reachable: Ben Second, then Cy Third.', $contacts['gen.vapor.database'] ?? null);
+        $this->assertSame('', $contacts['gen.operator'] ?? null);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $this->assertMatchesRegularExpression("/sqs = (?:(?! = ).)*?contact 'Hosting: Ada Owner\\. If not reachable: Ben Second, then Cy Third\\.'/s", $this->generated('vapor.c4'));
+    }
+
+    public function test_the_contacts_do_not_count_as_words_of_the_part_in_triage(): void
+    {
+        $this->notes("contacts:\n  Hosting: Zebulon Owner\ngen.vapor:\n  contact: Hosting\n");
+
+        $architecture = resolve(Generator::class)->generate(MercalliConfig::fromRepository(config()))->architecture;
+        $words = new Triage($architecture, null, 'map.html#')->partWords($architecture->elements['gen.vapor.sqs']);
+
+        $this->assertStringContainsString('Zebulon Owner', $architecture->elements['gen.vapor.sqs']->metadata['contact'] ?? '');
+        $this->assertArrayNotHasKey('zebulon', $words);
+        $this->assertArrayNotHasKey('hosting', $words);
+    }
+
+    public function test_an_empty_contact_clears_the_contacts_for_the_part_and_its_child_parts(): void
+    {
+        $this->notes("contacts:\n  Hosting: Ada Owner\ngen:\n  contact: Hosting\ngen.vapor:\n  contact: []\n");
+
+        $architecture = resolve(Generator::class)->generate(MercalliConfig::fromRepository(config()))->architecture;
+
+        $this->assertSame('Hosting: Ada Owner.', $architecture->elements['gen.operator']->metadata['contact'] ?? null);
+        $this->assertArrayNotHasKey('contact', $architecture->elements['gen.vapor.sqs']->metadata);
+    }
+
+    public function test_the_incident_views_show_the_contacts_before_the_access(): void
+    {
+        $this->notes("contacts:\n  Data: [Dee Owner, ' Ben Second ']\ngen.vapor.database:\n  contact: [' Data', Data]\n  access: Ask the platform team.\n");
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertMatchesRegularExpression('/\*\*Contact:\*\* Data: Dee Owner\. If not reachable: Ben Second\.\n\n(?:.*\n\n)?\s*\*\*Access:\*\* Ask the platform team\./', $this->generated('incidents.c4'));
+    }
+
+    public function test_a_contact_must_name_areas_as_text(): void
+    {
+        $this->notes("contacts:\n  Hosting: Ada Owner\ngen.vapor.database:\n  contact: {team: Hosting}\n");
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('entry gen.vapor.database: contact must name an area under contacts, or a list of them.')
+            ->assertFailed();
+    }
+
+    public function test_a_contact_must_name_a_known_area(): void
+    {
+        $this->notes("contacts:\n  Hosting: Ada Owner\ngen.vapor.database:\n  contact: Hostin\n");
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('contact names unknown areas: Hostin. Add them under contacts, or use one of: Hosting.')
+            ->assertFailed();
+    }
+
+    public function test_an_area_must_name_at_least_one_person(): void
+    {
+        $this->notes("contacts:\n  Hosting: []\n");
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain("the area 'Hosting' under contacts must name one person or a list of people, the owner first.")
             ->assertFailed();
     }
 

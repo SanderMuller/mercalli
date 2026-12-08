@@ -8,6 +8,9 @@ model {
       }
       technology 'Laravel Vapor'
       description 'Primary hosting.'
+      metadata {
+        contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
+      }
       api_gateway = component 'API Gateway' {
         #incident-failover #incident-timeout
         style {
@@ -18,6 +21,7 @@ model {
         description 'Receives HTTP requests and invokes the HTTP function.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           domains 'production: app.example.com'
           firewall 'production: rate limit 1000, 2 bot-control rules'
           fix_timeout '''
@@ -37,6 +41,7 @@ model {
         description 'The public files of each release, which the deploy uploads and CloudFront serves.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           fix_storage '''
             1. 404 on assets right after a deploy: the asset upload step of the deployment failed, or a page still links to the assets of the old release. Check the deployment in the Vapor dashboard.
             2. The asset URL comes from `ASSET_URL`, which Vapor sets per release: do not hard-code it.
@@ -53,6 +58,7 @@ model {
         description 'The cache cluster that `cache:` in vapor.yml attaches. Present only in the environments that declare it.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           names 'production: production-cache'
           fix_cache '''
             1. Open the cache in the Vapor dashboard (Caches) or in the AWS console (ElastiCache). Compare CPU, memory, Evictions and CurrConnections with the start of the incident.
@@ -71,6 +77,7 @@ model {
         description 'Runs artisan commands, the scheduler and deploy hooks.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           memory 'production: 512 MB'
           names 'production: vapor-sample-production-cli · staging: vapor-sample-staging-cli'
           timeout '120 s'
@@ -107,6 +114,7 @@ model {
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           assetDomain 'assets.example.com'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           fix_storage '''
             1. CloudFront serves an old file: the file kept its name, so the CDN cache still holds it. Use versioned names (the build tool does this), or create an invalidation in the AWS console.
             2. CORS errors on fonts or scripts: the response of the asset must allow the domain of the app.
@@ -125,6 +133,7 @@ model {
         link https://example.com/wiki/database-runbook 'Database runbook'
         metadata {
           access 'Ask the platform team for the read-only AWS role. The database password is in the team vault.'
+          contact 'Database: Database owner. If not reachable: Platform on-call.'
           names 'production: production-aurora · staging: staging-db'
           note 'Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.'
           fix_database '''
@@ -159,6 +168,7 @@ model {
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           buildSteps 'production: composer, event:cache · staging: composer'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           deployHooks 'production: migrate, deployment:successful · staging: migrate'
           fix_deploy '''
             1. Read the failing step in the deployment of the Vapor dashboard, or in the CI log that ran `vapor deploy`: build, asset upload, hooks or activation.
@@ -178,6 +188,7 @@ model {
         description 'The hosted zone that points the domains of vapor.yml at API Gateway and CloudFront, when Vapor manages the DNS.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
         }
       }
       dynamodb = database 'DynamoDB cache table' {
@@ -191,6 +202,7 @@ model {
         description 'Vapor configures the dynamodb cache store on every environment. The default cache store decides whether the app and its locks use this table or the cache cluster.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           fix_cache '''
             1. Open the cache table in the AWS console (DynamoDB → Tables). On the Monitoring tab, throttled requests or system errors point to the table.
             2. An item cannot be larger than 400 KB: a large cached value fails to write. Cache less, or use another store for it.
@@ -208,6 +220,7 @@ model {
         description 'Runs web and API requests.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           memory 'production: 1024 MB · staging: 512 MB'
           names 'production: vapor-sample-production · staging: vapor-sample-staging'
           runtime 'docker-arm'
@@ -236,6 +249,7 @@ model {
         description 'Runs queued jobs that SQS delivers.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           names 'production: vapor-sample-production-queue · staging: vapor-sample-staging-queue'
           timeout 'production: 900 s'
           tmpStorage 'production: 4096 MB'
@@ -269,6 +283,7 @@ model {
         description 'The bucket that `storage:` in vapor.yml names: uploads through Vapor.store() and the s3 disk. Present only in the environments that declare it.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           names 'production: sample-production-storage'
           fix_storage '''
             1. Open the bucket in the AWS console (S3). Check that the file exists under the path that the app asks for.
@@ -286,6 +301,7 @@ model {
         description 'Invokes the CLI function every minute to run schedule:run.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           enabledIn 'production: on · staging: off'
           fix_scheduler '''
             1. In the AWS console, EventBridge → Rules: the rule of the environment must be enabled. `scheduler: false` in vapor.yml turns it off.
@@ -303,6 +319,7 @@ model {
         description 'Queues the jobs that the app dispatches.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
           names 'production: production_default, production_mail · staging: staging_default, staging_mail'
           fix_queue '''
             1. SQS → Queues in the AWS console: compare ApproximateNumberOfMessagesVisible and ApproximateAgeOfOldestMessage with the start of the incident. A dead-letter queue, when there is one, holds the messages that failed too often.
@@ -318,6 +335,7 @@ model {
           technology 'AWS SQS'
           description 'SQS queue.'
           metadata {
+            contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
             names 'production: production_default · staging: staging_default'
           }
         }
@@ -330,6 +348,7 @@ model {
           technology 'AWS SQS'
           description 'SQS queue.'
           metadata {
+            contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
             names 'production: production_mail · staging: staging_mail'
           }
         }

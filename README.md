@@ -46,7 +46,14 @@ Code cannot show how to get access or the team's own runbooks. Put that in `arch
 next to the model, and review it like code. Name the vault or the role, never a secret:
 
 ```yaml
+contacts:
+  Hosting: [Platform on-call, Platform team lead]
+  Database: [Database owner, Platform on-call]
+
+gen.vapor:
+  contact: Hosting
 gen.vapor.database:
+  contact: Database
   note: Aurora MySQL 8, one writer.
   access: AWS SSO role "prod-readonly". Ask #platform for write access.
   links:
@@ -54,6 +61,11 @@ gen.vapor.database:
   fix:
     database: Post in #incidents before you stop a query.
 ```
+
+`contacts` names the people to contact per area, the owner first and then the people to try when
+the owner is not reachable. A part names one area or a list of areas under `contact`. Its child parts
+take the same contacts unless they name their own, so one `contact` on `gen.vapor` covers every Vapor
+part. `contact: []` gives a part and its child parts no contacts. The guide, triage and the incident views show the contacts before the steps.
 
 `fix` steps go before the general steps of the hosting preset. Steps under a category also put the
 part in that category, so it shows in that incident and its views. Set `mercalli.viewer_url` to the
