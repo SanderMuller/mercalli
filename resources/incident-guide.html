@@ -236,6 +236,7 @@
     <li class="part"><details${open ? ' open' : ''}>
       <summary><h3>${escape(p.title)}</h3><span aria-hidden="true" class="part-id">${escape(p.id)}</span>${p.steps ? '<span class="badge fix">fix steps</span>' : ''}</summary>
       <div class="part-body">
+        ${p.contact ? `<div class="access"><strong>Who to contact</strong>${inline(p.contact)}</div>` : ''}
         ${p.access ? `<div class="access"><strong>How to get access</strong>${inline(p.access)}</div>` : ''}
         ${facts([['Per environment', p.names], ['Note', p.note], ...Object.entries(p.facts)])}
         ${Object.keys(p.links).length ? `<p class="links">${Object.entries(p.links).filter(([, u]) => /^https?:\/\//i.test(u)).map(([t, u]) => `<a href="${escape(u)}" rel="noreferrer">${escape(t)}</a>`).join('')}</p>` : ''}

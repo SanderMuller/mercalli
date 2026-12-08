@@ -145,7 +145,7 @@ final readonly class IncidentViews
     {
         $parts = ['### ' . $element->title . ($element->technology === null ? '' : " ({$element->technology})")];
 
-        foreach (['names' => 'Per environment', 'note' => 'Note', 'access' => 'Access'] as $key => $label) {
+        foreach ([Notes::CONTACT => 'Contact', 'names' => 'Per environment', 'note' => 'Note', 'access' => 'Access'] as $key => $label) {
             if (isset($element->metadata[$key])) {
                 $parts[] = "**{$label}:** {$element->metadata[$key]}";
             }

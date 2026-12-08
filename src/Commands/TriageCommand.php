@@ -123,7 +123,7 @@ final class TriageCommand extends MercalliCommand
         $this->newLine();
         $this->line("   <options=bold>{$heading}: " . OutputFormatter::escape($part['title']) . '</>');
 
-        foreach (['Access' => $part['access'], 'Note' => $part['note']] as $label => $text) {
+        foreach (['Contact' => $part['contact'], 'Access' => $part['access'], 'Note' => $part['note']] as $label => $text) {
             if ($text !== '') {
                 $this->line("   {$label}: " . OutputFormatter::escape($text));
             }

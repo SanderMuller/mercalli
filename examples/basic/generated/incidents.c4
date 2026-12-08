@@ -272,6 +272,8 @@ views {
 
       ### Cache cluster (AWS ElastiCache)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Per environment:** production: production-cache
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
@@ -281,6 +283,8 @@ views {
       3. Connection errors from every request: the cache is down or fails over; the app needs a fallback, or wait for the failover to finish.
 
       ### DynamoDB cache table (AWS DynamoDB)
+
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
@@ -368,6 +372,8 @@ views {
 
       ### CLI function (AWS Lambda)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
@@ -378,6 +384,8 @@ views {
       4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
 
       ### HTTP function (AWS Lambda)
+
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
 
       **Per environment:** production: vapor-sample-production · staging: vapor-sample-staging
 
@@ -391,6 +399,8 @@ views {
       6. Slow first requests after a quiet period: cold starts. Keep containers warm with `warm` in vapor.yml.
 
       ### Queue function (AWS Lambda)
+
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
 
       **Per environment:** production: vapor-sample-production-queue · staging: vapor-sample-staging-queue
 
@@ -502,6 +512,8 @@ views {
 
       ### Database (AWS RDS)
 
+      **Contact:** Database: Database owner. If not reachable: Platform on-call.
+
       **Per environment:** production: production-aurora · staging: staging-db
 
       **Note:** Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.
@@ -598,6 +610,8 @@ views {
 
       ### CLI function (AWS Lambda)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
@@ -607,6 +621,8 @@ views {
       3. A hook that stops without an error ran into `cli-timeout` in vapor.yml.
 
       ### Vapor deployment (Vapor CLI and Vapor)
+
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
@@ -683,11 +699,15 @@ views {
 
       ### API Gateway (AWS API Gateway)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
       No fix steps yet. Add them under `fix: failover` for gen.vapor.api_gateway in notes.yml.
 
       ### DNS zone (AWS Route 53)
+
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
@@ -799,6 +819,8 @@ views {
 
       ### CLI function (AWS Lambda)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
@@ -806,6 +828,8 @@ views {
       No fix steps yet. Add them under `fix: migration` for gen.vapor.cli_lambda in notes.yml.
 
       ### Database (AWS RDS)
+
+      **Contact:** Database: Database owner. If not reachable: Platform on-call.
 
       **Per environment:** production: production-aurora · staging: staging-db
 
@@ -900,6 +924,8 @@ views {
 
       ### Queue function (AWS Lambda)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Per environment:** production: vapor-sample-production-queue · staging: vapor-sample-staging-queue
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
@@ -912,6 +938,8 @@ views {
 
       ### SQS (AWS SQS)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Per environment:** production: production_default, production_mail · staging: staging_default, staging_mail
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
@@ -921,11 +949,15 @@ views {
 
       ### default (AWS SQS)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Per environment:** production: production_default · staging: staging_default
 
       No fix steps yet. Add them under `fix: queue` for gen.vapor.sqs.default in notes.yml.
 
       ### mail (AWS SQS)
+
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
 
       **Per environment:** production: production_mail · staging: staging_mail
 
@@ -1039,6 +1071,8 @@ views {
 
       ### CLI function (AWS Lambda)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
@@ -1048,6 +1082,8 @@ views {
       3. A task that ran twice: use `onOneServer()`, and a cache store that all containers share (DynamoDB or Redis, not `array` or `file`).
 
       ### Scheduler (AWS EventBridge)
+
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
@@ -1161,6 +1197,8 @@ views {
 
       ### Asset bucket (AWS S3)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
       1. 404 on assets right after a deploy: the asset upload step of the deployment failed, or a page still links to the assets of the old release. Check the deployment in the Vapor dashboard.
@@ -1168,12 +1206,16 @@ views {
 
       ### CloudFront (AWS CloudFront)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
       1. CloudFront serves an old file: the file kept its name, so the CDN cache still holds it. Use versioned names (the build tool does this), or create an invalidation in the AWS console.
       2. CORS errors on fonts or scripts: the response of the asset must allow the domain of the app.
 
       ### Storage bucket (AWS S3)
+
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
 
       **Per environment:** production: sample-production-storage
 
@@ -1265,6 +1307,8 @@ views {
 
       ### API Gateway (AWS API Gateway)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
       1. API Gateway stops waiting for the HTTP function after 29 seconds (REST API) or 30 seconds (HTTP API) and returns a 504, whatever `timeout` in vapor.yml says. In CloudWatch, an IntegrationLatency close to that limit confirms it.
@@ -1272,6 +1316,8 @@ views {
       3. Move work that can take longer to a queued job, and let the page poll for the result. Give every outbound HTTP call a timeout below the gateway limit.
 
       ### CLI function (AWS Lambda)
+
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
 
       **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
 
@@ -1282,6 +1328,8 @@ views {
 
       ### HTTP function (AWS Lambda)
 
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
+
       **Per environment:** production: vapor-sample-production · staging: vapor-sample-staging
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
@@ -1290,6 +1338,8 @@ views {
       2. Find the slow part in the Sentry performance traces, then move it to a queued job or make it faster.
 
       ### Queue function (AWS Lambda)
+
+      **Contact:** Hosting: Platform on-call. If not reachable: Platform team lead.
 
       **Per environment:** production: vapor-sample-production-queue · staging: vapor-sample-staging-queue
 

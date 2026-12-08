@@ -2,6 +2,7 @@
 
 namespace SanderMuller\Mercalli\Incidents;
 
+use SanderMuller\Mercalli\Generation\Notes;
 use SanderMuller\Mercalli\Model\Architecture;
 use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Flow;
@@ -9,10 +10,10 @@ use SanderMuller\Mercalli\Model\Id;
 
 /**
  * The triage result as plain data. Each part carries what a person or an AI assistant needs to act
- * on it without opening the model: its ID, the resource name per environment, how to get access,
- * and the steps to fix it.
+ * on it without opening the model: its ID, the resource name per environment, who to contact, how
+ * to get access, and the steps to fix it.
  *
- * @phpstan-type TriagePart array{id: string, title: string, names: string, access: string, note: string, facts: array<string, string>, links: array<string, string>, steps: string|null}
+ * @phpstan-type TriagePart array{id: string, title: string, names: string, contact: string, access: string, note: string, facts: array<string, string>, links: array<string, string>, steps: string|null}
  * @phpstan-type TriageMatchData array{category: string, title: string, score: int, matched: list<string>, checks: string, whereToLook: string, parts: list<TriagePart>, moreParts: int, risks: list<string>, views: list<string>, flows: list<string>}
  * @phpstan-type TriageReportData array{text: string, matches: list<TriageMatchData>, more: int, categories: list<string>}
  */
@@ -73,9 +74,10 @@ final readonly class TriageReport
             'id' => $part->id,
             'title' => $this->title($part),
             'names' => $part->metadata['names'] ?? '',
+            'contact' => $part->metadata[Notes::CONTACT] ?? '',
             'access' => $part->metadata['access'] ?? '',
             'note' => $part->metadata['note'] ?? '',
-            'facts' => array_diff_key($part->metadata, array_flip(['names', 'access', 'note'])),
+            'facts' => array_diff_key($part->metadata, array_flip(['names', Notes::CONTACT, 'access', 'note'])),
             'links' => $part->links,
             'steps' => $part->fixes[$slug] ?? null,
         ];

@@ -1,7 +1,15 @@
 # What the team knows about a generated part: a note, how to get access, links, and the app's own
 # fix steps per incident category. Keys are IDs of generated elements. mercalli:generate copies
 # these into the model; the app's fix steps come before the general steps of the preset.
+# contacts: the people to contact per area, the owner first. A part takes the contacts of the
+# nearest part above it that names an area under contact.
+contacts:
+  Hosting: [Platform on-call, Platform team lead]
+  Database: [Database owner, Platform on-call]
+gen.vapor:
+  contact: Hosting
 gen.vapor.database:
+  contact: Database
   note: Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.
   access: Ask the platform team for the read-only AWS role. The database password is in the team vault.
   links:

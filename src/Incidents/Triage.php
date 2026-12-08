@@ -3,6 +3,7 @@
 namespace SanderMuller\Mercalli\Incidents;
 
 use SanderMuller\Mercalli\Generation\Generator;
+use SanderMuller\Mercalli\Generation\Notes;
 use SanderMuller\Mercalli\Model\Architecture;
 use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Flow;
@@ -168,7 +169,8 @@ final readonly class Triage
     }
 
     /**
-     * The words of the part and of the parts that call it.
+     * The words of the part and of the parts that call it. Not the people to contact: their names
+     * and areas say nothing about what is broken.
      *
      * @return array<int|string, string>
      */
@@ -177,7 +179,7 @@ final readonly class Triage
         $texts = [];
 
         foreach ([$part, ...$this->callers($part)] as $element) {
-            $texts = [...$texts, $element->title, $element->description ?? '', ...array_values($element->metadata)];
+            $texts = [...$texts, $element->title, $element->description ?? '', ...array_values(array_diff_key($element->metadata, [Notes::CONTACT => true]))];
         }
 
         return self::words(implode(' ', $texts));
