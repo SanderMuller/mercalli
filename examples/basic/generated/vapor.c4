@@ -133,6 +133,7 @@ model {
         link https://example.com/wiki/database-runbook 'Database runbook'
         metadata {
           access 'Ask the platform team for the read-only AWS role. The database password is in the team vault.'
+          checked '2026-12-08'
           contact 'Database: Database owner. If not reachable: Platform on-call.'
           names 'production: production-aurora · staging: staging-db'
           note 'Aurora MySQL 8 in `eu-west-1`. Snapshots every night, kept 7 days.'

@@ -2,9 +2,11 @@
 
 namespace SanderMuller\Mercalli\Commands;
 
+use Carbon\CarbonImmutable;
 use Override;
 use SanderMuller\Mercalli\Generation\GeneratedDirectory;
 use SanderMuller\Mercalli\Generation\Generator;
+use SanderMuller\Mercalli\Generation\Notes;
 use SanderMuller\Mercalli\MercalliConfig;
 
 final class CheckCommand extends MercalliCommand
@@ -27,6 +29,7 @@ final class CheckCommand extends MercalliCommand
         $drift = $this->directory->drift($config->generatedPath(), $result->files);
 
         $this->reportAbsentSources($result);
+        $this->reportStaleNotes($config);
 
         if ($drift->isEmpty()) {
             $this->components->info('No drift.');
@@ -38,5 +41,19 @@ final class CheckCommand extends MercalliCommand
         $this->components->warn('The generated model has drifted. Run mercalli:generate, then update the hand-written files it affects.');
 
         return self::FAILURE;
+    }
+
+    /** A warning only: old notes may still be right, and a review must not block an unrelated change. */
+    private function reportStaleNotes(MercalliConfig $config): void
+    {
+        if ($config->notesMaxAgeDays === null) {
+            return;
+        }
+
+        $stale = Notes::fromFile(rtrim($config->path, '/') . '/' . Notes::FILE)->stale(CarbonImmutable::today(), $config->notesMaxAgeDays);
+
+        foreach ($stale as $id => $checked) {
+            $this->components->warn(Notes::FILE . " entry {$id} was last checked on {$checked}, more than {$config->notesMaxAgeDays} days ago. Check it, then update its checked date.");
+        }
     }
 }

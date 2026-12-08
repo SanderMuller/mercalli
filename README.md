@@ -70,6 +70,11 @@ part. `contact: []` gives a part and its child parts no contacts. The guide, tri
 In the incident guide, `note`, `access` and `contact` show inline Markdown: `code`, **bold** and
 [links](https://example.com). `fix` steps show full Markdown, with lists and headings.
 
+Add `checked: 2026-12-08` to an entry when the team checks it. The guide, triage and the incident
+views show the date, and `mercalli:check` warns when it is older than `mercalli.notes_max_age_days`
+(180 by default, null turns it off). The warning does not fail the check. Write a real date:
+YAML turns an impossible unquoted date such as 2026-02-30 into the next valid day.
+
 `fix` steps go before the general steps of the hosting preset. Steps under a category also put the
 part in that category, so it shows in that incident and its views. Set `mercalli.viewer_url` to the
 address of the published map (for the build: `https://…/map.html#`) to get full links in triage.

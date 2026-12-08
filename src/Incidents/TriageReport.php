@@ -13,7 +13,7 @@ use SanderMuller\Mercalli\Model\Id;
  * on it without opening the model: its ID, the resource name per environment, who to contact, how
  * to get access, and the steps to fix it.
  *
- * @phpstan-type TriagePart array{id: string, title: string, names: string, contact: string, access: string, note: string, facts: array<string, string>, links: array<string, string>, steps: string|null}
+ * @phpstan-type TriagePart array{id: string, title: string, names: string, contact: string, access: string, note: string, checked: string, facts: array<string, string>, links: array<string, string>, steps: string|null}
  * @phpstan-type TriageMatchData array{category: string, title: string, score: int, matched: list<string>, checks: string, whereToLook: string, parts: list<TriagePart>, moreParts: int, risks: list<string>, views: list<string>, flows: list<string>}
  * @phpstan-type TriageReportData array{text: string, matches: list<TriageMatchData>, more: int, categories: list<string>}
  */
@@ -77,7 +77,8 @@ final readonly class TriageReport
             'contact' => $part->metadata[Notes::CONTACT] ?? '',
             'access' => $part->metadata['access'] ?? '',
             'note' => $part->metadata['note'] ?? '',
-            'facts' => array_diff_key($part->metadata, array_flip(['names', Notes::CONTACT, 'access', 'note'])),
+            'checked' => $part->metadata[Notes::CHECKED] ?? '',
+            'facts' => array_diff_key($part->metadata, array_flip(['names', Notes::CONTACT, 'access', 'note', Notes::CHECKED])),
             'links' => $part->links,
             'steps' => $part->fixes[$slug] ?? null,
         ];
