@@ -85,6 +85,7 @@
   .missing { color: var(--faint); font-size: 0.9375rem; }
   .steps { display: grid; gap: 1.25rem; }
   .steps section.team { box-shadow: inset 3px 0 0 var(--accent); padding-left: 1rem; }
+  .replaced { color: var(--muted); font-size: 0.9375rem; margin-bottom: 0.5rem; }
   .prose { line-height: 1.75; max-width: 72ch; }
   .prose ol, .prose ul { margin: 0; padding-left: 1.5rem; }
   .prose ol > li::marker { color: var(--faint); font-variant-numeric: tabular-nums; }
@@ -272,6 +273,10 @@
 
   // The team's own steps first, marked, then the general steps of the hosting preset.
   const steps = (text) => {
+    const replaced = `${data.replacedSteps}\n\n`;
+    if (text.startsWith(replaced)) {
+      return `<div class="steps"><section class="team"><p class="label">Team steps</p><p class="replaced">The team does not use the general steps here.</p><div class="prose">${markdown(text.slice(replaced.length))}</div></section></div>`;
+    }
     const marker = `\n\n${data.generalSteps}\n\n`;
     const [team, general] = text.includes(marker) ? text.split(marker) : [null, text];
     const section = (title, body, className = '') => `<section class="${className}"><p class="label">${title}</p><div class="prose">${markdown(body)}</div></section>`;

@@ -29,7 +29,7 @@ final readonly class Notes
     private const array FIELDS = ['note', 'access', 'contact', 'links', 'fix'];
 
     /**
-     * @param  array<string, array{note: string, access: string, contact: list<string>|null, links: array<string, string>, fix: array<string, string>}>  $entries  element ID → notes
+     * @param  array<string, array{note: string, access: string, contact: list<string>|null, links: array<string, string>, fix: array<string, string>, replace: list<string>}>  $entries  element ID → notes
      * @param  array<string, non-empty-list<string>>  $contacts  area → people to contact, the owner first
      */
     private function __construct(private array $entries, private array $contacts) {}
@@ -83,10 +83,16 @@ final readonly class Notes
                 throw new InvalidConfig(self::FILE . " has fix steps for {$id} under unknown incident categories: " . implode(', ', $unknown) . '. Known: ' . implode(', ', $slugs) . '.');
             }
 
+            $nothing = array_diff($entry['replace'], array_keys($element->fixes));
+
+            if ($nothing !== []) {
+                throw new InvalidConfig(self::FILE . " entry {$id}: the part has no general steps to replace under " . implode(', ', $nothing) . '. Remove replace: true, or put the steps on the part that has them.');
+            }
+
             $elements[$id] = $element
                 ->withTags(array_map(static fn (string $slug): string => $architecture->incidents->categories[$slug]->tag(), array_map(strval(...), array_keys($entry['fix']))))
                 ->withMetadata(array_filter(['note' => $entry['note'], 'access' => $entry['access']], static fn (string $value): bool => $value !== ''))
-                ->withNotes($entry['fix'], $entry['links']);
+                ->withNotes($entry['fix'], $entry['links'], $entry['replace']);
         }
 
         $architecture = $elements === [] ? $architecture : $architecture->withElements($elements);
@@ -175,7 +181,7 @@ final readonly class Notes
 
     /**
      * @param  array<mixed>  $entry
-     * @return array{note: string, access: string, contact: list<string>|null, links: array<string, string>, fix: array<string, string>}
+     * @return array{note: string, access: string, contact: list<string>|null, links: array<string, string>, fix: array<string, string>, replace: list<string>}
      */
     private static function entry(string $id, array $entry): array
     {
@@ -193,13 +199,69 @@ final readonly class Notes
             }
         }
 
+        [$fixes, $replace] = self::fixes($id, $entry);
+
         return [
             'note' => self::text($id, $entry, 'note'),
             'access' => self::text($id, $entry, 'access'),
             self::CONTACT => self::areas($id, $entry),
             'links' => $links,
-            'fix' => self::map($id, $entry, 'fix'),
+            'fix' => $fixes,
+            'replace' => $replace,
         ];
+    }
+
+    /**
+     * Steps per incident category: text, or `steps` with `replace: true` to show only these steps
+     * and not the general steps of the preset, for a team that does not follow one of them.
+     *
+     * @param  array<mixed>  $entry
+     * @return array{array<string, string>, list<string>}  the steps per category, and the categories they replace
+     */
+    private static function fixes(string $id, array $entry): array
+    {
+        $value = $entry['fix'] ?? [];
+
+        if (! is_array($value)) {
+            throw new InvalidConfig(self::FILE . " entry {$id}: fix must map an incident category to steps.");
+        }
+
+        $fixes = [];
+        $replace = [];
+
+        foreach ($value as $slug => $fix) {
+            $where = self::FILE . " entry {$id}: fix {$slug}";
+
+            if (! is_string($slug)) {
+                throw new InvalidConfig(self::FILE . " entry {$id}: fix must map an incident category to steps.");
+            }
+
+            if (is_array($fix)) {
+                $unknown = array_diff(array_keys($fix), ['steps', 'replace']);
+
+                if ($unknown !== []) {
+                    throw new InvalidConfig("{$where} has unknown keys: " . implode(', ', $unknown) . '. Known: steps, replace.');
+                }
+
+                if (array_key_exists('replace', $fix) && ! is_bool($fix['replace'])) {
+                    throw new InvalidConfig("{$where}: replace must be true or false.");
+                }
+
+                if (($fix['replace'] ?? false) === true) {
+                    $replace[] = $slug;
+                }
+
+                $fix = $fix['steps'] ?? null;
+            }
+
+            if (! is_string($fix) || trim($fix) === '') {
+                throw new InvalidConfig("{$where} needs steps: text, or a mapping with steps.");
+            }
+
+            $fixes[$slug] = trim($fix);
+        }
+
+        return [$fixes, $replace];
     }
 
     /**
