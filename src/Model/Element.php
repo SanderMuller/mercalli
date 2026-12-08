@@ -74,6 +74,9 @@ final readonly class Element
         return $this->with(metadata: $merged);
     }
 
+    /** The line between the app's own fix steps and the general steps of the preset. */
+    public const string GENERAL_STEPS = '**General steps:**';
+
     /**
      * Notes from notes.yml: the app's own fix steps go before the general ones of the preset.
      *
@@ -85,7 +88,7 @@ final readonly class Element
         $merged = $this->fixes;
 
         foreach ($fixes as $slug => $steps) {
-            $merged[$slug] = isset($merged[$slug]) ? "{$steps}\n\n**General steps:**\n\n{$merged[$slug]}" : $steps;
+            $merged[$slug] = isset($merged[$slug]) ? "{$steps}\n\n" . self::GENERAL_STEPS . "\n\n{$merged[$slug]}" : $steps;
         }
 
         ksort($merged);
