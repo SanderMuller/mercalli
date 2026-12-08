@@ -39,12 +39,12 @@ final class C4Emitter
 
     /** Relationship kinds and their line, so a reader can tell a request from a queued job or a deploy step. */
     private const array RELATION_STYLES = [
-        'request' => [],
+        'request' => ['line solid'],
         'async' => ['line dotted', 'color sky'],
-        'data' => ['color gray'],
+        'data' => ['line dashed'],
         'change' => ['line dashed', 'color amber'],
         'failover' => ['line dashed', 'color red'],
-        'cause' => ['color amber'],
+        'cause' => ['line dotted', 'color amber'],
     ];
 
     /** A description longer than this shows its first sentence on the node, and the whole text in the details. */
