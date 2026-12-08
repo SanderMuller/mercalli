@@ -75,6 +75,10 @@ model {
         }
         technology 'AWS Lambda'
         description 'Runs artisan commands, the scheduler and deploy hooks.'
+        link https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production-cli 'Function, production'
+        link https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production-cli 'Logs, production'
+        link https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging-cli 'Function, staging'
+        link https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging-cli 'Logs, staging'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
@@ -139,7 +143,7 @@ model {
           note 'Aurora MySQL 8 in `eu-west-1`. Snapshots every night, kept 7 days.'
           fix_database '''
             1. Post in the incident channel before you stop a query or scale the database.
-            2. The nightly report export holds long transactions on `video_sessions` between 02:00 and 03:00 UTC.
+            2. The nightly report export holds long transactions on `orders` between 02:00 and 03:00 UTC.
 
             **General steps:**
 
@@ -219,6 +223,10 @@ model {
         }
         technology 'AWS Lambda'
         description 'Runs web and API requests.'
+        link https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production 'Function, production'
+        link https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production 'Logs, production'
+        link https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging 'Function, staging'
+        link https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging 'Logs, staging'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'
@@ -248,6 +256,10 @@ model {
         }
         technology 'AWS Lambda'
         description 'Runs queued jobs that SQS delivers.'
+        link https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production-queue 'Function, production'
+        link https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production-queue 'Logs, production'
+        link https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging-queue 'Function, staging'
+        link https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging-queue 'Logs, staging'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           contact 'Hosting: Platform on-call. If not reachable: Platform team lead.'

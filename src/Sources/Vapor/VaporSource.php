@@ -22,6 +22,9 @@ final readonly class VaporSource implements Source
 {
     public const string ID = 'gen.vapor';
 
+    /** Vapor names the functions `vapor-<project>-<environment>`, with these suffixes. */
+    private const array FUNCTION_SUFFIXES = [self::ID . '.http_lambda' => '', self::ID . '.cli_lambda' => '-cli', self::ID . '.queue_lambda' => '-queue'];
+
     public function __construct(
         private Application $app,
         private Repository $config,
@@ -63,6 +66,7 @@ final readonly class VaporSource implements Source
         $this->queues($builder, $environments);
         $this->limits($builder, $environments, $manifest->assetDomain);
         $this->functionNames($builder, $environments, $manifest->project);
+        $this->consoleLinks($builder, $environments, $manifest->project);
         $this->deployments($builder, $environments);
         $workflows = DeployWorkflows::in($this->app->basePath());
         $this->deployWorkflows($builder, $workflows);
@@ -162,13 +166,59 @@ final readonly class VaporSource implements Source
             return;
         }
 
-        foreach ([self::ID . '.http_lambda' => '', self::ID . '.cli_lambda' => '-cli', self::ID . '.queue_lambda' => '-queue'] as $elementId => $suffix) {
+        foreach (self::FUNCTION_SUFFIXES as $elementId => $suffix) {
             $names = $this->perEnvironment($environments, static fn (VaporEnvironment $environment): string => "vapor-{$project}-{$environment->name}{$suffix}");
 
             if ($names !== null) {
                 $builder->metadata($elementId, 'names', $names);
             }
         }
+    }
+
+    /**
+     * Links to each function and its CloudWatch log group in the AWS console, so a person in an
+     * incident opens the right resource in one click. Vapor does not write the region in vapor.yml.
+     *
+     * @param  list<VaporEnvironment>  $environments
+     */
+    private function consoleLinks(ArchitectureBuilder $builder, array $environments, ?string $project): void
+    {
+        $region = $this->region();
+
+        if ($region === null || $project === null) {
+            return;
+        }
+
+        $console = "https://{$region}.console.aws.amazon.com";
+
+        foreach (self::FUNCTION_SUFFIXES as $elementId => $suffix) {
+            foreach ($environments as $environment) {
+                if ($suffix === '-queue' && ! $environment->hasQueues) {
+                    continue;
+                }
+
+                $function = "vapor-{$project}-{$environment->name}{$suffix}";
+                $builder
+                    ->link($elementId, "Function, {$environment->name}", "{$console}/lambda/home?region={$region}#/functions/{$function}")
+                    ->link($elementId, "Logs, {$environment->name}", "{$console}/cloudwatch/home?region={$region}#logsV2:log-groups/log-group/\$252Faws\$252Flambda\$252F{$function}");
+            }
+        }
+    }
+
+    private function region(): ?string
+    {
+        $region = $this->config->get('mercalli.vapor.region');
+
+        if ($region === null) {
+            return null;
+        }
+
+        // China and GovCloud regions have their own console domains.
+        if (! is_string($region) || preg_match('/^(?!cn-)[a-z]{2}-[a-z]+-\d$/', $region) !== 1) {
+            throw new InvalidConfig('mercalli.vapor.region must be a commercial AWS region such as eu-west-1, or null.');
+        }
+
+        return $region;
     }
 
     /**

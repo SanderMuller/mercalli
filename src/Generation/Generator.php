@@ -37,9 +37,17 @@ final readonly class Generator
 
     public function generate(MercalliConfig $config): GenerationResult
     {
-        [$architecture, $absent] = $this->build($config);
+        [$architecture, $absent, $notes] = $this->build($config);
+        $files = $this->emitter->emit($architecture);
+        $previous = $config->generatedPath() . '/' . CheckedFacts::FILE;
+        $checked = CheckedFacts::update(is_file($previous) ? (string) file_get_contents($previous) : null, $notes->checkedDates(), $architecture)->toJson();
 
-        return new GenerationResult($this->emitter->emit($architecture), $absent, $architecture);
+        if ($checked !== null) {
+            $files[CheckedFacts::FILE] = $checked;
+            ksort($files);
+        }
+
+        return new GenerationResult($files, $absent, $architecture);
     }
 
     /** The model as `generate` writes it, without the hand-written files. */
@@ -49,7 +57,7 @@ final readonly class Generator
     }
 
     /**
-     * @return array{Architecture, array<string, string>} the model and the absent sources
+     * @return array{Architecture, array<string, string>, Notes} the model, the absent sources and the notes
      */
     private function build(MercalliConfig $config): array
     {
@@ -80,10 +88,10 @@ final readonly class Generator
         }
 
         // Notes come before the incident catalog: fix steps for a category put the part in that category.
-        $architecture = Notes::fromFile(rtrim($config->path, '/') . '/' . Notes::FILE)
-            ->applyTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null)));
+        $notes = Notes::fromFile(rtrim($config->path, '/') . '/' . Notes::FILE);
+        $architecture = $notes->applyTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null)));
 
-        return [PartAccess::addTo(IncidentElements::addTo($architecture), $config->primary), $absent];
+        return [PartAccess::addTo(IncidentElements::addTo($architecture), $config->primary), $absent, $notes];
     }
 
     /**

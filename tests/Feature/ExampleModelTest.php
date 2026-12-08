@@ -24,6 +24,7 @@ final class ExampleModelTest extends TestCase
         config()->set('mercalli.path', self::EXAMPLE);
         config()->set('mercalli.hosting.primary', 'vapor');
         config()->set('mercalli.hosting.secondary', 'laravel-cloud');
+        config()->set('mercalli.vapor.region', 'eu-west-1');
         config()->set('services', ['mollie' => ['key' => 'example-key']]);
         config()->set('filesystems.disks', [
             'local' => ['driver' => 'local', 'root' => self::EXAMPLE . '/project/storage/app'],

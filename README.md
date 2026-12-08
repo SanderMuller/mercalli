@@ -37,6 +37,9 @@ same ranking and the same fix steps:
 - **An AI assistant.** `php artisan mercalli:mcp --write` registers the `triage` MCP tool and the LikeC4
   MCP server. The `mercalli-triage` skill tells the assistant how to use them.
 
+Set `mercalli.vapor.region` (for example `eu-west-1`) to link each Vapor function to its page and
+its logs in the AWS console. The guide, triage and the map show the links.
+
 The map itself opens on **Start here**. The amber **Something is broken?** node leads to a picker per
 kind of problem, and each one shows the parts that can cause it in red.
 
@@ -74,6 +77,14 @@ Add `checked: 2026-12-08` to an entry when the team checks it. The guide, triage
 views show the date, and `mercalli:check` warns when it is older than `mercalli.notes_max_age_days`
 (180 by default, null turns it off). The warning does not fail the check. Write a real date:
 YAML turns an impossible unquoted date such as 2026-02-30 into the next valid day.
+
+`mercalli:generate` also keeps the facts of each checked part in `generated/notes-checked.json`:
+its resource names, limits and other values that the sources and presets give it, not those of its
+child parts. When a fact changes later, through the code, the config or a Mercalli update,
+`mercalli:check` names the entry and the facts that changed, so the team checks the notes again. That
+warning does not fail the check either. A new `checked` date takes the current facts, and so does the
+first run that writes the file. Commit the file. It holds the facts of earlier checks, so resolve a
+merge conflict in it by hand: deleting it takes the current facts for every entry.
 
 `fix` steps go before the general steps of the hosting preset. Steps under a category also put the
 part in that category, so it shows in that incident and its views. Set `mercalli.viewer_url` to the

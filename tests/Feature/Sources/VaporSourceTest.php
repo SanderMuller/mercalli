@@ -47,6 +47,74 @@ final class VaporSourceTest extends TestCase
         config()->set('mercalli.sources', ['vapor' => true]);
     }
 
+    public function test_a_region_links_each_function_to_its_page_and_logs_in_the_aws_console(): void
+    {
+        config()->set('mercalli.vapor.region', 'eu-west-1');
+        $this->project(['vapor.yml' => self::MANIFEST]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $vapor = $this->generated('vapor.c4');
+
+        $this->assertStringContainsString("link https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production 'Function, production'", $vapor);
+        $this->assertStringContainsString("link https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/\$252Faws\$252Flambda\$252Fvapor-sample-staging-cli 'Logs, staging'", $vapor);
+        $this->assertStringContainsString("#/functions/vapor-sample-staging-queue 'Function, staging'", $vapor);
+        $this->assertStringContainsString("log-group/\$252Faws\$252Flambda\$252Fvapor-sample-production 'Logs, production'", $vapor);
+    }
+
+    public function test_without_a_project_name_there_are_no_console_links(): void
+    {
+        config()->set('mercalli.vapor.region', 'eu-west-1');
+        $this->project(['vapor.yml' => "id: 1\nenvironments:\n  production:\n    memory: 1024\n"]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertStringNotContainsString('console.aws.amazon.com', $this->generated('vapor.c4'));
+    }
+
+    public function test_an_environment_with_queues_off_has_no_queue_function_links(): void
+    {
+        config()->set('mercalli.vapor.region', 'eu-west-1');
+        $this->project(['vapor.yml' => "id: 1\nname: sample\nenvironments:\n  production:\n    queues: false\n"]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $vapor = $this->generated('vapor.c4');
+
+        $this->assertStringContainsString('#/functions/vapor-sample-production-cli', $vapor);
+        $this->assertStringNotContainsString('functions/vapor-sample-production-queue', $vapor);
+    }
+
+    public function test_without_a_region_there_are_no_console_links(): void
+    {
+        $this->project(['vapor.yml' => self::MANIFEST]);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertStringNotContainsString('console.aws.amazon.com', $this->generated('vapor.c4'));
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function wrongRegions(): iterable
+    {
+        yield 'a name' => ['Ireland'];
+        yield 'a URL' => ['https://eu-west-1.console.aws.amazon.com'];
+        yield 'a list' => [['eu-west-1']];
+        yield 'a China region' => ['cn-north-1'];
+        yield 'a GovCloud region' => ['us-gov-west-1'];
+    }
+
+    #[DataProvider('wrongRegions')]
+    public function test_a_wrong_region_stops_the_run(mixed $region): void
+    {
+        config()->set('mercalli.vapor.region', $region);
+        $this->project(['vapor.yml' => self::MANIFEST]);
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('mercalli.vapor.region must be a commercial AWS region such as eu-west-1, or null.')
+            ->assertFailed();
+    }
+
     public function test_without_vapor_yml_the_source_is_reported_and_the_preset_stays(): void
     {
         $this->project();

@@ -19,7 +19,7 @@ gen.vapor.database:
   fix:
     database: |
       1. Post in the incident channel before you stop a query or scale the database.
-      2. The nightly report export holds long transactions on `video_sessions` between 02:00 and 03:00 UTC.
+      2. The nightly report export holds long transactions on `orders` between 02:00 and 03:00 UTC.
 gen.vapor.deployer:
   fix:
     deploy:
