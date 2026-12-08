@@ -31,6 +31,7 @@ final readonly class IncidentGuide
             'synonyms' => Triage::SYNONYMS,
             'partsLimit' => TriageReport::PARTS_LIMIT,
             'generalSteps' => Element::GENERAL_STEPS,
+            'replacedSteps' => Element::REPLACED_STEPS,
             'categories' => $this->categories(),
             'viewTitles' => $this->viewTitles(),
         ];

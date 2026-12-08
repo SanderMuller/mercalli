@@ -72,6 +72,19 @@ part in that category, so it shows in that incident and its views. Set `mercalli
 address of the published map (for the build: `https://…/map.html#`) to get full links in triage.
 Without it, triage links to the local build when it exists.
 
+When the team does not follow a general step, for example a rollback when the team fixes forward,
+replace the general steps for that category. The part then shows only the team's steps, marked as
+such. A `replace` on a part without general steps for that category stops the run:
+
+```yaml
+gen.vapor.deployer:
+  fix:
+    deploy:
+      replace: true
+      steps: |-
+        1. The team fixes forward: merge the fix, then deploy again.
+```
+
 ## Testing
 
 ```bash
