@@ -67,7 +67,9 @@ what the user knows about the app.
 
 Propose `architecture/model.c4` with:
 
-- an L0 view (`view index`) with the people and external systems around the app, and `gen`;
+- the people and external systems around the app. Do not write `view index`: Mercalli generates the
+  **Start here** view (`index`), which shows every top-level element next to the areas of the app.
+  A hand-written view gets another ID (for example `context`);
 - external systems that no source detects (object storage outside Laravel disks, a CDN outside
   `vapor.yml`, the IdP of the customers);
 - relations from those systems to generated elements (`gen.app`, `gen.vapor.api_gateway`, …);
@@ -81,9 +83,10 @@ Then run `php artisan mercalli:validate` and fix every error in the hand-written
 
 ## Step 5 — MCP registration (opt-in)
 
-Ask: "Register the LikeC4 MCP server for this model in `.mcp.json`?" On yes, run
-`php artisan mercalli:mcp` to show the entry, and `php artisan mercalli:mcp --write` after the
-confirmation. The command merges the `mercalli` server into an existing `.mcp.json`.
+Ask: "Register the MCP servers for this model in `.mcp.json`?" On yes, run
+`php artisan mercalli:mcp` to show the entries, and `php artisan mercalli:mcp --write` after the
+confirmation. The command merges the `mercalli` server (LikeC4) into an existing `.mcp.json`, and the
+`mercalli-triage` server (`php artisan mcp:start mercalli-triage`) when the app has `laravel/mcp`.
 
 ## After setup
 
@@ -91,3 +94,5 @@ confirmation. The command merges the `mercalli` server into an existing `.mcp.js
 - `php artisan mercalli:build` writes the offline viewer (one HTML file). Keep a copy outside the
   hosting platform it describes, so it opens during an outage of that platform.
 - The `mercalli-update` skill keeps the model current; `mercalli-triage` uses it during an incident.
+- Colleagues start at the **Start here** view. In an incident they open **Something is broken?**, or
+  run `php artisan mercalli:triage "<error text>"`.

@@ -8,7 +8,8 @@ use Symfony\Component\Finder\SplFileInfo;
 
 /**
  * Finds hand-written definitions in the reserved `gen` namespace: an element or deployment node
- * defined inside `extend gen…`, an assignment `gen = …` anywhere, or a view whose ID starts with `gen_`.
+ * defined inside `extend gen…`, an assignment `gen = …` anywhere, a view whose ID starts with `gen_`,
+ * or a view `index` (the generated Start here view).
  * Tags, metadata and relations on generated elements stay allowed.
  */
 final readonly class HandWrittenGuard
@@ -71,6 +72,12 @@ final readonly class HandWrittenGuard
 
         foreach ($matches[1] as [$viewId, $offset]) {
             $violations[] = [$this->lineAt($code, $offset), "View ID '{$viewId}' uses the reserved '" . Id::ROOT . "_' prefix."];
+        }
+
+        preg_match_all('/\bview\s+index\b/', $code, $matches, PREG_OFFSET_CAPTURE);
+
+        foreach ($matches[0] as [, $offset]) {
+            $violations[] = [$this->lineAt($code, $offset), "View 'index' is the generated Start here view. Give the hand-written view another ID, for example 'context'."];
         }
 
         return $violations;

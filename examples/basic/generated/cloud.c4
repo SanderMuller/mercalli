@@ -94,11 +94,11 @@ deployment {
 
 views {
   view gen_cloud of gen.cloud {
-    title 'Laravel Cloud'
+    title 'Areas / Laravel Cloud'
     include *
   }
   dynamic view gen_flow_cloud_deployment {
-    title 'Flow: deployment on Laravel Cloud'
+    title 'How it works / Deployment on Laravel Cloud'
     gen.cloud.deploy_trigger -> gen.cloud.deployer 'start the deploy' {
       notes 'The deploy builds the commit of the deploy branch, not the local working tree.'
     }
@@ -108,7 +108,7 @@ views {
     gen.cloud.deployer -> gen.cloud.app_compute 'move traffic to the new release'
   }
   dynamic view gen_flow_cloud_failover {
-    title 'Flow: failover to the secondary hosting'
+    title 'How it works / Failover to the secondary hosting'
     gen.vapor.dns -> gen.cloud.edge 'switch traffic' {
       notes 'Risk: DNS TTL delays the switch; sessions and cache are not shared between the platforms.'
     }
@@ -120,7 +120,7 @@ views {
     }
   }
   dynamic view gen_flow_cloud_http_request {
-    title 'Flow: HTTP request on Laravel Cloud'
+    title 'How it works / HTTP request on Laravel Cloud'
     gen.cloud.edge -> gen.cloud.app_compute 'forward' {
       notes 'Risk: the request timeout of the edge and the app compute.'
     }
@@ -132,7 +132,7 @@ views {
     gen.cloud.app_compute -> gen.cloud.queue 'dispatch a job'
   }
   dynamic view gen_flow_cloud_queue_job {
-    title 'Flow: queued job on Laravel Cloud'
+    title 'How it works / Queued job on Laravel Cloud'
     gen.cloud.app_compute -> gen.cloud.queue 'dispatch'
     gen.cloud.workers -> gen.cloud.queue 'take the job' {
       notes 'Risk: a job that runs longer than retry_after runs twice.'
@@ -143,14 +143,14 @@ views {
     }
   }
   dynamic view gen_flow_cloud_scheduler {
-    title 'Flow: scheduler on Laravel Cloud'
+    title 'How it works / Scheduler on Laravel Cloud'
     gen.cloud.scheduler -> gen.app 'schedule:run every minute' {
       notes 'Risk: tasks without withoutOverlapping or onOneServer can run on more than one instance.'
     }
     gen.cloud.scheduler -> gen.cloud.queue 'dispatch queued tasks'
   }
   deployment view gen_deployment_cloud {
-    title 'Deployment: Laravel Cloud'
+    title 'Areas / Deployment: Laravel Cloud'
     include gen.cloud, gen.cloud.*, gen.cloud.**
   }
 }

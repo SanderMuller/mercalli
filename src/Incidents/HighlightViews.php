@@ -25,7 +25,7 @@ final class HighlightViews
 
         $views = [new HighlightView(
             Id::view(Id::ROOT . ".incident.{$category->slug}"),
-            "Incident: {$category->title}",
+            ['Incidents', $category->title, 'All areas'],
             Id::ROOT,
             $category->tag(),
             self::hotIds($areas, $hot),
@@ -36,7 +36,7 @@ final class HighlightViews
             if (isset($hot[$area->id])) {
                 $views[] = new HighlightView(
                     Id::view(Id::ROOT . ".incident.{$category->slug}.{$area->name()}"),
-                    "Incident: {$category->title} — {$area->title}",
+                    ['Incidents', $category->title, $area->title],
                     $area->id,
                     $category->tag(),
                     self::hotIds($architecture->children($area->id), $hot),

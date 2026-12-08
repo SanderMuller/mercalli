@@ -75,6 +75,13 @@ final class HandWrittenGuardTest extends TestCase
         ], $this->violations());
     }
 
+    public function test_a_hand_written_index_view_is_a_violation(): void
+    {
+        file_put_contents("{$this->path}/model.c4", "views {\n  view index {\n    include *\n  }\n}\n");
+
+        $this->assertSame(["model.c4:2: View 'index' is the generated Start here view. Give the hand-written view another ID, for example 'context'."], $this->violations());
+    }
+
     public function test_generated_files_are_not_scanned(): void
     {
         file_put_contents("{$this->path}/generated/gen.c4", "model {\n  gen = system 'App'\n}\n");

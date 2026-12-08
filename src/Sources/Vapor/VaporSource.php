@@ -211,7 +211,7 @@ final readonly class VaporSource implements Source
         $steps[] = new FlowStep("{$id}.deployer", "{$id}.assets", 'upload the release assets');
         $steps = [...$steps, ...($environment === null ? [] : $this->hookSteps($environment))];
         $steps[] = new FlowStep("{$id}.deployer", "{$id}.http_lambda", 'activate the release', 'Risk: requests of the old release are still in flight against the new schema.');
-        $title = $environment === null ? 'Flow: deployment on Vapor' : "Flow: deployment on Vapor ({$environment->name} hooks)";
+        $title = $environment === null ? 'Deployment on Vapor' : "Deployment on Vapor ({$environment->name} hooks)";
 
         $builder->flow(new Flow('deployment', 'vapor', $title, $steps), Origin::source('vapor'));
     }

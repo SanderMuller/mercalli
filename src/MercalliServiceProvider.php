@@ -3,12 +3,15 @@
 namespace SanderMuller\Mercalli;
 
 use Illuminate\Contracts\Foundation\Application;
+use Laravel\Mcp\Facades\Mcp;
 use Override;
 use SanderMuller\Mercalli\Commands\BuildCommand;
 use SanderMuller\Mercalli\Commands\CheckCommand;
 use SanderMuller\Mercalli\Commands\GenerateCommand;
 use SanderMuller\Mercalli\Commands\McpCommand;
+use SanderMuller\Mercalli\Commands\TriageCommand;
 use SanderMuller\Mercalli\Commands\ValidateCommand;
+use SanderMuller\Mercalli\Mcp\MercalliServer;
 use SanderMuller\Mercalli\Sources\Brain\BrainGraph;
 use SanderMuller\Mercalli\Sources\Brain\BrainSource;
 use SanderMuller\Mercalli\Sources\Brain\LaravelBrainGraph;
@@ -36,7 +39,17 @@ final class MercalliServiceProvider extends PackageServiceProvider
                 ValidateCommand::class,
                 BuildCommand::class,
                 McpCommand::class,
+                TriageCommand::class,
             ]);
+    }
+
+    /** The triage MCP server needs laravel/mcp, which the app may not have. */
+    #[Override]
+    public function packageBooted(): void
+    {
+        if (class_exists(Mcp::class)) {
+            Mcp::local(MercalliServer::MCP_HANDLE, MercalliServer::class);
+        }
     }
 
     #[Override]

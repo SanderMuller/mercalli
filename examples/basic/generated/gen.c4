@@ -8,8 +8,29 @@ deployment {
 }
 
 views {
+  view index {
+    title 'Start here'
+    description '''
+      **Something is broken?** Open [[view:gen_incidents]] and pick the symptom that matches, or paste the error text into `php artisan mercalli:triage "<error>"`.
+
+      **How does it fit together?** Click an area to zoom in. The details panel of a node shows its description and facts.
+
+      **How does a request, job or deploy run?**
+      - [[view:gen_flow_cloud_deployment]]
+      - [[view:gen_flow_cloud_failover]]
+      - [[view:gen_flow_cloud_http_request]]
+      - [[view:gen_flow_cloud_queue_job]]
+      - [[view:gen_flow_cloud_scheduler]]
+      - [[view:gen_flow_vapor_deployment]]
+      - [[view:gen_flow_vapor_http_request]]
+      - [[view:gen_flow_vapor_queue_job]]
+      - [[view:gen_flow_vapor_scheduler]]
+    '''
+    include *
+    include gen.*
+  }
   view gen of gen {
-    title 'Sample App'
+    title 'Areas / All areas'
     include *
     exclude gen.incidents
   }

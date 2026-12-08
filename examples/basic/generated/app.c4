@@ -70,23 +70,23 @@ model {
 
 views {
   view gen_app of gen.app {
-    title 'Laravel app'
+    title 'Areas / Laravel app'
     include *
   }
   view gen_app_disks of gen.app.disks {
-    title 'Filesystem disks'
+    title 'Details / Laravel app / Filesystem disks'
     include *
   }
   view gen_app_http of gen.app.http {
-    title 'HTTP entry points'
+    title 'Details / Laravel app / HTTP entry points'
     include *
   }
   view gen_app_http_host_api of gen.app.http.host_api {
-    title 'api.*'
+    title 'Details / Laravel app / HTTP entry points / api.*'
     include *
   }
   view gen_app_scheduler of gen.app.scheduler {
-    title 'Scheduled tasks'
+    title 'Details / Laravel app / Scheduled tasks'
     include *
   }
 }

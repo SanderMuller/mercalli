@@ -163,7 +163,7 @@ final class VaporSourceTest extends TestCase
         $this->assertStringContainsString("github_actions = component 'GitHub Actions'", $vapor);
         $this->assertStringContainsString("workflows 'deploy.yml: push to staging · manual.yaml: manual run'", $vapor);
         $this->assertStringContainsString("gen.vapor.github_actions -> gen.vapor.deployer 'runs vapor deploy'", $vapor);
-        $this->assertMatchesRegularExpression("/dynamic view gen_flow_vapor_deployment \\{\\s+title 'Flow: deployment on Vapor'\\s+gen.vapor.github_actions -> gen.vapor.deployer 'run vapor deploy'/", $vapor);
+        $this->assertMatchesRegularExpression("/dynamic view gen_flow_vapor_deployment \\{\\s+title 'How it works \\/ Deployment on Vapor'\\s+gen.vapor.github_actions -> gen.vapor.deployer 'run vapor deploy'/", $vapor);
         $this->assertStringNotContainsString('tests.yml', $vapor);
         $this->assertStringNotContainsString('VAPOR_API_TOKEN', $vapor);
     }
@@ -245,7 +245,7 @@ final class VaporSourceTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
         $vapor = $this->generated('vapor.c4');
 
-        $this->assertStringContainsString("title 'Flow: deployment on Vapor (production hooks)'", $vapor);
+        $this->assertStringContainsString("title 'How it works / Deployment on Vapor (production hooks)'", $vapor);
         $this->assertStringContainsString("gen.vapor.deployer -> gen.vapor.cli_lambda 'deploy hook: migrate'", $vapor);
         $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.vapor.database 'migrate'", $vapor);
         $this->assertStringContainsString('the CLI timeout (120 s) can stop a migration halfway', $vapor);

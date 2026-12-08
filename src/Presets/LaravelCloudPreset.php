@@ -127,24 +127,24 @@ final readonly class LaravelCloudPreset implements Preset
         $id = self::ID;
 
         return [
-            new Flow('http_request', 'cloud', 'Flow: HTTP request on Laravel Cloud', [
+            new Flow('http_request', 'cloud', 'HTTP request on Laravel Cloud', [
                 new FlowStep("{$id}.edge", "{$id}.app_compute", 'forward', 'Risk: the request timeout of the edge and the app compute.'),
                 new FlowStep("{$id}.app_compute", 'gen.app', 'handle the request'),
                 new FlowStep("{$id}.app_compute", "{$id}.database", 'query', 'Risk: connection limit and slow queries.'),
                 new FlowStep("{$id}.app_compute", "{$id}.cache", 'read/write cache'),
                 new FlowStep("{$id}.app_compute", "{$id}.queue", 'dispatch a job'),
             ]),
-            new Flow('queue_job', 'cloud', 'Flow: queued job on Laravel Cloud', [
+            new Flow('queue_job', 'cloud', 'Queued job on Laravel Cloud', [
                 new FlowStep("{$id}.app_compute", "{$id}.queue", 'dispatch'),
                 new FlowStep("{$id}.workers", "{$id}.queue", 'take the job', 'Risk: a job that runs longer than retry_after runs twice.'),
                 new FlowStep("{$id}.workers", 'gen.app', 'run the job'),
                 new FlowStep("{$id}.workers", "{$id}.database", 'read/write', 'After the last try the job goes to the failed_jobs table.'),
             ]),
-            new Flow('scheduler', 'cloud', 'Flow: scheduler on Laravel Cloud', [
+            new Flow('scheduler', 'cloud', 'Scheduler on Laravel Cloud', [
                 new FlowStep("{$id}.scheduler", 'gen.app', 'schedule:run every minute', 'Risk: tasks without withoutOverlapping or onOneServer can run on more than one instance.'),
                 new FlowStep("{$id}.scheduler", "{$id}.queue", 'dispatch queued tasks'),
             ]),
-            new Flow('deployment', 'cloud', 'Flow: deployment on Laravel Cloud', [
+            new Flow('deployment', 'cloud', 'Deployment on Laravel Cloud', [
                 new FlowStep("{$id}.deploy_trigger", "{$id}.deployer", 'start the deploy', 'The deploy builds the commit of the deploy branch, not the local working tree.'),
                 new FlowStep("{$id}.deployer", "{$id}.database", 'run deploy commands', 'Risk: a deploy command such as migrate runs against the live database before the new release gets traffic.'),
                 new FlowStep("{$id}.deployer", "{$id}.app_compute", 'move traffic to the new release'),

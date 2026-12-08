@@ -30,19 +30,19 @@ model {
 
 views {
   view gen_integrations of gen.integrations {
-    title 'Integrations'
+    title 'Areas / Integrations'
     include *
   }
   view gen_integrations_identity of gen.integrations.identity {
-    title 'Identity and SSO'
+    title 'Details / Integrations / Identity and SSO'
     include *
   }
   view gen_integrations_learning of gen.integrations.learning {
-    title 'Learning standards'
+    title 'Details / Integrations / Learning standards'
     include *
   }
   view gen_integrations_payments of gen.integrations.payments {
-    title 'Payments'
+    title 'Details / Integrations / Payments'
     include *
   }
 }

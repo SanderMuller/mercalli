@@ -12,6 +12,8 @@ final readonly class Element
     /**
      * @param  list<string>  $tags  tag names without the leading `#`
      * @param  array<string, string>  $metadata
+     * @param  string|null  $description  Markdown when it holds a line break
+     * @param  string|null  $summary  the short text on the node, at most 150 characters
      */
     public function __construct(
         public string $id,
@@ -21,6 +23,7 @@ final readonly class Element
         public ?string $technology = null,
         public array $tags = [],
         public array $metadata = [],
+        public ?string $summary = null,
     ) {
         Id::assertGenerated($id);
 
@@ -49,7 +52,7 @@ final readonly class Element
         $merged = array_values(array_unique([...$this->tags, ...$tags]));
         sort($merged);
 
-        return new self($this->id, $this->kind, $this->title, $this->description, $this->technology, $merged, $this->metadata);
+        return new self($this->id, $this->kind, $this->title, $this->description, $this->technology, $merged, $this->metadata, $this->summary);
     }
 
     /**
@@ -64,6 +67,6 @@ final readonly class Element
         $merged = [...$this->metadata, ...$metadata];
         ksort($merged);
 
-        return new self($this->id, $this->kind, $this->title, $this->description, $this->technology, $this->tags, $merged);
+        return new self($this->id, $this->kind, $this->title, $this->description, $this->technology, $this->tags, $merged, $this->summary);
     }
 }

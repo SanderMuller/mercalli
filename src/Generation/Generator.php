@@ -9,6 +9,7 @@ use SanderMuller\Mercalli\Exceptions\SourceFailed;
 use SanderMuller\Mercalli\Incidents\IncidentCatalog;
 use SanderMuller\Mercalli\Incidents\IncidentElements;
 use SanderMuller\Mercalli\MercalliConfig;
+use SanderMuller\Mercalli\Model\Architecture;
 use SanderMuller\Mercalli\Model\ArchitectureBuilder;
 use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Flow;
@@ -29,6 +30,22 @@ final readonly class Generator
     ) {}
 
     public function generate(MercalliConfig $config): GenerationResult
+    {
+        [$architecture, $absent] = $this->build($config);
+
+        return new GenerationResult($this->emitter->emit($architecture), $absent);
+    }
+
+    /** The model as `generate` writes it, without the hand-written files. */
+    public function architecture(MercalliConfig $config): Architecture
+    {
+        return $this->build($config)[0];
+    }
+
+    /**
+     * @return array{Architecture, array<string, string>} the model and the absent sources
+     */
+    private function build(MercalliConfig $config): array
     {
         $builder = new ArchitectureBuilder();
         $builder
@@ -54,9 +71,7 @@ final readonly class Generator
             }
         }
 
-        $architecture = IncidentElements::addTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null)));
-
-        return new GenerationResult($this->emitter->emit($architecture), $absent);
+        return [IncidentElements::addTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null))), $absent];
     }
 
     /**
@@ -112,7 +127,7 @@ final readonly class Generator
             ->tag($primary->entryId(), 'incident-failover')
             ->tag($secondary->entryId(), 'incident-failover')
             ->relation($switch, $secondary->entryId(), 'fails over to')
-            ->flow(new Flow('failover', $secondary->container(), 'Flow: failover to the secondary hosting', [
+            ->flow(new Flow('failover', $secondary->container(), 'Failover to the secondary hosting', [
                 new FlowStep($switch, $secondary->entryId(), 'switch traffic', 'Risk: DNS TTL delays the switch; sessions and cache are not shared between the platforms.'),
                 new FlowStep($secondary->entryId(), $secondary->computeId(), 'serve requests', 'Risk: the secondary must run the same release as the primary.'),
                 new FlowStep($secondary->computeId(), $secondary->databaseId(), 'read/write', 'Risk: the secondary database must hold current data. Describe the data path in a hand-written flow.'),

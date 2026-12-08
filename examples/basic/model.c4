@@ -1,6 +1,7 @@
 // Hand-written part of the example model. mercalli:generate writes generated/ and never touches this file.
 // The element kinds and incident tags come from generated/specification.c4; do not declare them again.
 // The incident categories and their highlight views are generated from the mercalli.incidents config.
+// The Start here view (index) is generated too: it shows the people and systems below next to gen.
 
 model {
   learner = actor 'Learner'
@@ -17,12 +18,5 @@ model {
     metadata {
       engine 'Aurora MySQL 8'
     }
-  }
-}
-
-views {
-  view index {
-    title 'L0 Context'
-    include learner, gen, mediaStore
   }
 }

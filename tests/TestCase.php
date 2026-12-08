@@ -4,6 +4,7 @@ namespace SanderMuller\Mercalli\Tests;
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Testing\PendingCommand;
+use Laravel\Mcp\Server\McpServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Override;
 use SanderMuller\Mercalli\MercalliServiceProvider;
@@ -34,7 +35,7 @@ abstract class TestCase extends Orchestra
     #[Override]
     protected function getPackageProviders($app): array
     {
-        return [MercalliServiceProvider::class];
+        return [McpServiceProvider::class, MercalliServiceProvider::class];
     }
 
     /**

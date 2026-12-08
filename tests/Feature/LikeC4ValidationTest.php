@@ -42,7 +42,7 @@ final class LikeC4ValidationTest extends TestCase
             ->assertFailed();
     }
 
-    public function test_drill_down_never_opens_an_incident_view(): void
+    public function test_drill_down_opens_an_incident_view_only_from_the_symptom_picker(): void
     {
         $export = "{$this->workspace}/export.json";
         Process::run([self::BINARY, 'export', 'json', '-o', $export, __DIR__ . '/../../examples/basic'])->throw();
@@ -58,6 +58,14 @@ final class LikeC4ValidationTest extends TestCase
         }
 
         $this->assertSame('gen_vapor', $targets['gen: gen.vapor']);
-        $this->assertSame([], array_filter($targets, static fn (?string $target): bool => $target !== null && str_starts_with($target, 'gen_incident_')));
+        $this->assertSame('gen_vapor', $targets['index: gen.vapor']);
+        $this->assertSame('gen_incidents', $targets['index: gen.incidents']);
+        $this->assertSame('gen_incident_database', $targets['gen_incidents: gen.incidents.database']);
+        $this->assertSame('gen_incident_database_vapor', $targets['gen_incident_database: gen.vapor']);
+        $this->assertSame([], array_filter(
+            $targets,
+            static fn (?string $target, string $node): bool => $target !== null && str_starts_with($target, 'gen_incident_') && ! str_starts_with($node, 'gen_incident'),
+            ARRAY_FILTER_USE_BOTH,
+        ));
     }
 }

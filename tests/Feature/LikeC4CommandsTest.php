@@ -86,6 +86,7 @@ final class LikeC4CommandsTest extends TestCase
             'mcpServers' => [
                 'other' => ['command' => 'other', 'env' => []],
                 'mercalli' => ['command' => 'npx', 'args' => ['--yes', 'likec4@1.61.1', 'mcp', '--stdio', 'architecture']],
+                'mercalli-triage' => ['command' => 'php', 'args' => ['artisan', 'mcp:start', 'mercalli-triage']],
             ],
         ], json_decode((string) file_get_contents("{$this->workspace}/.mcp.json"), true));
     }

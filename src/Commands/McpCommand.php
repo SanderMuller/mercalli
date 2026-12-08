@@ -4,8 +4,10 @@ namespace SanderMuller\Mercalli\Commands;
 
 use Illuminate\Filesystem\Filesystem;
 use JsonException;
+use Laravel\Mcp\Facades\Mcp;
 use Override;
 use SanderMuller\Mercalli\Exceptions\InvalidConfig;
+use SanderMuller\Mercalli\Mcp\MercalliServer;
 use SanderMuller\Mercalli\MercalliConfig;
 use stdClass;
 
@@ -15,7 +17,7 @@ final class McpCommand extends MercalliCommand
 
     protected $signature = 'mercalli:mcp {--write : Add the server to .mcp.json in the project root}';
 
-    protected $description = 'Print (or write) the .mcp.json entry for the LikeC4 MCP server on this model';
+    protected $description = 'Print (or write) the .mcp.json entries for the LikeC4 MCP server on this model and, with laravel/mcp, the triage server';
 
     public function __construct(private readonly Filesystem $files)
     {
@@ -26,10 +28,14 @@ final class McpCommand extends MercalliCommand
     protected function perform(MercalliConfig $config): int
     {
         $command = $this->likeC4($config)->command(['mcp', '--stdio', $this->relativePath($config->path)]);
-        $server = ['command' => $command[0], 'args' => array_slice($command, 1)];
+        $servers = [self::SERVER => ['command' => $command[0], 'args' => array_slice($command, 1)]];
+
+        if (class_exists(Mcp::class)) {
+            $servers[MercalliServer::MCP_HANDLE] = ['command' => 'php', 'args' => ['artisan', 'mcp:start', MercalliServer::MCP_HANDLE]];
+        }
 
         if (! $this->option('write')) {
-            $this->line($this->json(['mcpServers' => [self::SERVER => $server]]));
+            $this->line($this->json(['mcpServers' => $servers]));
 
             return self::SUCCESS;
         }
@@ -37,14 +43,11 @@ final class McpCommand extends MercalliCommand
         $path = base_path('.mcp.json');
         // Objects, not arrays: an array round trip turns another server's `"env": {}` into `[]`.
         $existing = $this->files->exists($path) ? $this->decode($this->files->get($path)) : new stdClass();
-        $servers = $existing->mcpServers ?? null;
-        $servers = $servers instanceof stdClass ? $servers : new stdClass();
-        $servers->mercalli = $server;
-
-        $existing->mcpServers = $servers;
+        $current = $existing->mcpServers ?? null;
+        $existing->mcpServers = (object) [...($current instanceof stdClass ? get_object_vars($current) : []), ...$servers];
 
         $this->files->put($path, $this->json($existing) . "\n");
-        $this->components->info("Added the '" . self::SERVER . "' server to .mcp.json.");
+        $this->components->info("Added the '" . implode("' and '", array_keys($servers)) . "' servers to .mcp.json.");
 
         return self::SUCCESS;
     }

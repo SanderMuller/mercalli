@@ -25,6 +25,7 @@ final class IncidentCatalogOutputTest extends TestCase
         $incidents = $this->generated('incidents.c4');
 
         $this->assertStringContainsString("migration = incidentCategory 'Migration' {", $incidents);
+        $this->assertStringContainsString("summary 'Deploy fails or hangs in the migrate hook, lock wait timeout exceeded during deploy, metadata lock on a table…'", $incidents);
         $this->assertStringContainsString("description 'Symptoms: Deploy fails or hangs in the migrate hook, lock wait timeout exceeded during deploy", $incidents);
         $this->assertStringContainsString("incidentTag 'incident-migration'", $incidents);
         $this->assertStringContainsString("relatedFlows 'gen_flow_vapor_deployment'", $incidents);
@@ -43,8 +44,10 @@ final class IncidentCatalogOutputTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
         $incidents = $this->generated('incidents.c4');
 
-        $this->assertStringContainsString("view gen_incident_scheduler {\n    title 'Incident: Scheduler'\n    include gen, gen.*, * -> gen.*, gen.* -> *, gen <-> *\n    exclude gen.incidents\n    style gen.app, gen.vapor {", $incidents);
-        $this->assertStringContainsString("view gen_incident_scheduler_app {\n    title 'Incident: Scheduler — Laravel app'\n    include gen.app, gen.app.*, * -> gen.app.*, gen.app.* -> *, gen.app <-> *\n    style gen.app.scheduler {", $incidents);
+        $this->assertStringContainsString("view gen_incident_scheduler {\n    title 'Incidents / Scheduler / All areas'\n    description '''\n      Red: the parts that can cause a Scheduler incident.", $incidents);
+        $this->assertStringContainsString("      Back to [[view:gen_incidents]]\n    '''\n    include gen, gen.*, * -> gen.*, gen.* -> *, gen <-> *\n    exclude gen.incidents\n    include gen.app with { navigateTo gen_incident_scheduler_app }\n    include gen.vapor with { navigateTo gen_incident_scheduler_vapor }\n    style gen.app, gen.vapor {", $incidents);
+        $this->assertStringContainsString("view gen_incident_scheduler_app {\n    title 'Incidents / Scheduler / Laravel app'", $incidents);
+        $this->assertStringContainsString("    include gen.app, gen.app.*, * -> gen.app.*, gen.app.* -> *, gen.app <-> *\n    style gen.app.scheduler {", $incidents);
         $this->assertStringContainsString('style element.tag = #incident-scheduler {', $incidents);
     }
 
