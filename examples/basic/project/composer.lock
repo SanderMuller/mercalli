@@ -1,7 +1,7 @@
 {
     "packages": [
         {"name": "codegreencreative/laravel-samlidp", "version": "5.2.1"},
-        {"name": "laravel/framework", "version": "12.0.0"},
+        {"name": "laravel/framework", "version": "12.75.0"},
         {"name": "mollie/laravel-mollie", "version": "3.0.0"}
     ],
     "packages-dev": []
