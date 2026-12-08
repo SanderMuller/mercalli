@@ -57,6 +57,18 @@ final readonly class VaporPreset implements Preset
     }
 
     #[Override]
+    public function migrationRunLabel(ArchitectureBuilder $builder): ?string
+    {
+        $hooks = $builder->metadataOf(self::ID . '.deployer', 'deployHooks');
+
+        return match (true) {
+            $hooks === null => 'runs when a deploy hook runs migrate',
+            preg_match('/(?<![\w:-])migrate(?![\w:-])/', $hooks) === 1 => 'runs in the migrate deploy hook',
+            default => null,
+        };
+    }
+
+    #[Override]
     public function databaseId(): string
     {
         return self::ID . '.database';

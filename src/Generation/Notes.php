@@ -66,6 +66,7 @@ final readonly class Notes
             }
 
             $elements[$id] = $element
+                ->withTags(array_map(static fn (string $slug): string => $architecture->incidents->categories[$slug]->tag(), array_map(strval(...), array_keys($entry['fix']))))
                 ->withMetadata(array_filter(['note' => $entry['note'], 'access' => $entry['access']], static fn (string $value): bool => $value !== ''))
                 ->withNotes($entry['fix'], $entry['links']);
         }

@@ -53,6 +53,13 @@ final readonly class LaravelCloudPreset implements Preset
         return self::ID . '.deployer';
     }
 
+    /** The deploy commands live in the Cloud dashboard, so the config cannot show them. */
+    #[Override]
+    public function migrationRunLabel(ArchitectureBuilder $builder): string
+    {
+        return 'runs when a deploy command runs migrate';
+    }
+
     #[Override]
     public function databaseId(): string
     {

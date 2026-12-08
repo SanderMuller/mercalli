@@ -50,7 +50,8 @@ gen.vapor.database:
     database: Post in #incidents before you stop a query.
 ```
 
-`fix` steps go before the general steps of the hosting preset. Set `mercalli.viewer_url` to the
+`fix` steps go before the general steps of the hosting preset. Steps under a category also put the
+part in that category, so it shows in that incident and its views. Set `mercalli.viewer_url` to the
 address of the published map (for the build: `https://…/map.html#`) to get full links in triage.
 Without it, triage links to the local build when it exists.
 

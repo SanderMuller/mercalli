@@ -78,9 +78,11 @@ final readonly class Generator
             }
         }
 
-        $architecture = PartAccess::addTo(IncidentElements::addTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null))), $config->primary);
+        // Notes come before the incident catalog: fix steps for a category put the part in that category.
+        $architecture = Notes::fromFile(rtrim($config->path, '/') . '/' . Notes::FILE)
+            ->applyTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null)));
 
-        return [Notes::fromFile(rtrim($config->path, '/') . '/' . Notes::FILE)->applyTo($architecture), $absent];
+        return [PartAccess::addTo(IncidentElements::addTo($architecture), $config->primary), $absent];
     }
 
     /**
@@ -147,10 +149,15 @@ final readonly class Generator
         foreach ($presets as $preset) {
             $builder->relation(self::OPERATOR, $preset->databaseId(), 'runs manual queries and data fixes');
 
-            if ($builder->has(MigrationsSource::ID)) {
-                $builder
-                    ->relation($preset->migrationRunnerId(), MigrationsSource::ID, 'runs on deploy')
-                    ->relation(MigrationsSource::ID, $preset->databaseId(), 'changes the schema');
+            if (! $builder->has(MigrationsSource::ID)) {
+                continue;
+            }
+
+            $builder->relation(MigrationsSource::ID, $preset->databaseId(), 'changes the schema');
+            $label = $preset->migrationRunLabel($builder);
+
+            if ($label !== null) {
+                $builder->relation($preset->migrationRunnerId(), MigrationsSource::ID, $label);
             }
         }
     }

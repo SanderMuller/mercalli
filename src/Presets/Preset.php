@@ -20,6 +20,12 @@ interface Preset
     /** The element that runs the migrations during a deploy. */
     public function migrationRunnerId(): string;
 
+    /**
+     * The label of the link from the runner to the migrations, from what the config shows: null when
+     * the config shows that a deploy does not run them.
+     */
+    public function migrationRunLabel(ArchitectureBuilder $builder): ?string;
+
     /** How to run an artisan command in an environment of this platform, as Markdown. */
     public function artisan(string $command): string;
 

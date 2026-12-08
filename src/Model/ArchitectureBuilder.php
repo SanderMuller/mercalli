@@ -100,6 +100,11 @@ final class ArchitectureBuilder
         return $ids;
     }
 
+    public function metadataOf(string $id, string $key): ?string
+    {
+        return $this->extraMetadata[$id][$key] ?? ($this->elements[$id][0] ?? null)?->metadata[$key] ?? null;
+    }
+
     public function has(string $id): bool
     {
         return isset($this->elements[$id]);

@@ -59,6 +59,20 @@ final class NotesTest extends TestCase
         $this->assertStringContainsString('CALL mysql.rds_kill', $fix['steps'] ?? '');
     }
 
+    public function test_fix_steps_for_another_category_put_the_part_in_that_category(): void
+    {
+        $this->notes("gen.vapor.s3:\n  fix:\n    database: Restore the export bucket first.\n");
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        Artisan::call('mercalli:triage', ['symptom' => ['deadlock found'], '--json' => true]);
+        /** @var array{matches: list<array{parts: list<array{id: string, steps: string|null}>}>} $report */
+        $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        $parts = array_column($report['matches'][0]['parts'], 'steps', 'id');
+
+        $this->assertSame('Restore the export bucket first.', $parts['gen.vapor.s3'] ?? null);
+        $this->assertStringContainsString('gen.incidents.database -> gen.vapor.s3', $this->generated('incidents.c4'));
+    }
+
     public function test_notes_for_an_element_that_is_not_in_the_model_stop_the_run(): void
     {
         $this->notes("gen.vapor.redis:\n  note: Gone.\n");

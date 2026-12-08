@@ -30,7 +30,7 @@ final class MigrationsSourceTest extends TestCase
 
         $this->assertStringContainsString("migrations = component 'Database migrations' {", $this->generated('app.c4'));
         $this->assertStringContainsString("fix_migration '''", $this->generated('app.c4'));
-        $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.app.migrations 'runs on deploy'", $this->generated('vapor.c4'));
+        $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.app.migrations 'runs when a deploy hook runs migrate'", $this->generated('vapor.c4'));
         $this->assertStringContainsString("gen.app.migrations -> gen.vapor.database 'changes the schema'", $this->generated('app.c4'));
     }
 
@@ -40,7 +40,22 @@ final class MigrationsSourceTest extends TestCase
 
         $this->command('mercalli:generate')->assertSuccessful();
 
-        $this->assertStringContainsString("gen.cloud.deployer -> gen.app.migrations 'runs on deploy'", $this->generated('cloud.c4'));
+        $this->assertStringContainsString("gen.cloud.deployer -> gen.app.migrations 'runs when a deploy command runs migrate'", $this->generated('cloud.c4'));
+    }
+
+    public function test_the_vapor_deploy_hooks_show_whether_a_deploy_runs_them(): void
+    {
+        config()->set('mercalli.sources', ['migrations' => true, 'vapor' => true]);
+        $this->project(['vapor.yml' => "name: shop\nenvironments:\n  production:\n    deploy: ['php artisan migrate --force']\n"]);
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.app.migrations 'runs in the migrate deploy hook'", $this->generated('vapor.c4'));
+
+        $this->project(['vapor.yml' => "name: shop\nenvironments:\n  production:\n    deploy: ['php artisan config:cache']\n"]);
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertStringNotContainsString('-> gen.app.migrations', $this->generated('vapor.c4'));
+        $this->assertStringContainsString("gen.app.migrations -> gen.vapor.database 'changes the schema'", $this->generated('app.c4'));
     }
 
     public function test_an_app_without_migrations_gets_no_element(): void
