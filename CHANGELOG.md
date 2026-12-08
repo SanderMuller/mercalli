@@ -1,9 +1,6 @@
 # Changelog
 
-All notable changes to `sandermuller/mercalli` will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+All notable changes to `sandermuller/mercalli` are documented in this file.
 
 ## v0.1.0 - 2026-12-08
 
@@ -22,5 +19,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requires PHP 8.4+, Laravel 12 or 13, and Node.js for the LikeC4 build.
 
 **Full Changelog**: https://github.com/SanderMuller/mercalli/commits/v0.1.0
-
-## [Unreleased]

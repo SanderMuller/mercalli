@@ -49,7 +49,6 @@ return BoostConfig::configure()
     ->withTags([
         Tag::Php,
         Tag::Github,
-        'release-automation',
         'voice',
     ])
     ->withRemoteSkills([
