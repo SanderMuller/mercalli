@@ -263,7 +263,7 @@
     const links = Object.entries(p.links).filter(([, u]) => /^https?:\/\//i.test(u));
     const rows = [
       ['Resource names', p.names ? names(p.names) : ''],
-      ['Note', p.note ? escape(p.note) : ''],
+      ['Note', p.note ? inline(p.note) : ''],
       ...Object.entries(p.facts).map(([term, value]) => [term, escape(value)]),
       ['Links', links.length ? `<span class="links">${links.map(([t, u]) => `<a href="${escape(u)}" rel="noreferrer">${escape(t)}</a>`).join('')}</span>` : ''],
     ].filter(([, html]) => html);
