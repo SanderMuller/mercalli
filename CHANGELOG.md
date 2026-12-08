@@ -2,6 +2,21 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.2](https://github.com/SanderMuller/mercalli/compare/v0.1.1...v0.1.2) (2026-12-08)
+
+
+### Features
+
+* **guide:** make the part card easier to scan ([#9](https://github.com/SanderMuller/mercalli/issues/9)) ([dba7cf7](https://github.com/SanderMuller/mercalli/commit/dba7cf725d001cf46874e28e2109c05526fb81fa))
+* **notes:** add a checked date and warn when notes are old ([#12](https://github.com/SanderMuller/mercalli/issues/12)) ([9f31653](https://github.com/SanderMuller/mercalli/commit/9f3165387807766a1fdd66aadd4722c22a793e64))
+* **notes:** let team steps replace the general steps ([#11](https://github.com/SanderMuller/mercalli/issues/11)) ([fb9f5a6](https://github.com/SanderMuller/mercalli/commit/fb9f5a69df6e75352e2eba590bc718fad0b2f7f9))
+* **notes:** name the people to contact per area ([#7](https://github.com/SanderMuller/mercalli/issues/7)) ([1b1dee8](https://github.com/SanderMuller/mercalli/commit/1b1dee88b31a9368c1f79463a3d0f8907cf83e65))
+
+
+### Bug Fixes
+
+* **guide:** render inline Markdown in the note ([#10](https://github.com/SanderMuller/mercalli/issues/10)) ([df63b34](https://github.com/SanderMuller/mercalli/commit/df63b3468ae6049417f2cb15fa1a9fe3e3e0cde4))
+
 ## [0.1.1](https://github.com/SanderMuller/mercalli/compare/v0.1.0...v0.1.1) (2026-12-08)
 
 
