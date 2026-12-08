@@ -3,6 +3,8 @@
 namespace SanderMuller\Mercalli\Tests\Feature;
 
 use Illuminate\Support\Facades\Artisan;
+use Iterator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SanderMuller\Mercalli\Generation\Generator;
 use SanderMuller\Mercalli\Incidents\Triage;
 use SanderMuller\Mercalli\MercalliConfig;
@@ -165,6 +167,44 @@ final class NotesTest extends TestCase
         $this->command('mercalli:generate')
             ->expectsOutputToContain('entry gen.vapor.database: contact must name an area under contacts, or a list of them.')
             ->assertFailed();
+    }
+
+    public function test_the_checked_date_shows_in_triage_but_is_not_a_triage_word(): void
+    {
+        $this->notes("gen.vapor.database:\n  checked: 2026-11-30\n");
+
+        Artisan::call('mercalli:triage', ['symptom' => ['deadlock found'], '--json' => true]);
+        /** @var array{matches: list<array{parts: list<array{id: string, checked: string, facts: array<string, string>}>}>} $report */
+        $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        $part = $report['matches'][0]['parts'][0];
+
+        $this->assertSame('gen.vapor.database', $part['id']);
+        $this->assertSame('2026-11-30', $part['checked']);
+        $this->assertArrayNotHasKey('checked', $part['facts']);
+
+        $architecture = resolve(Generator::class)->generate(MercalliConfig::fromRepository(config()))->architecture;
+        $this->assertArrayNotHasKey('2026', new Triage($architecture)->partWords($architecture->elements['gen.vapor.database']));
+    }
+
+    #[DataProvider('notDates')]
+    public function test_checked_must_be_a_date(string $checked): void
+    {
+        $this->notes("gen.vapor.database:\n  checked: {$checked}\n");
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('entry gen.vapor.database: checked must be a date, for example 2026-12-08.')
+            ->assertFailed();
+    }
+
+    /**
+     * @return Iterator<string, array{string}>
+     */
+    public static function notDates(): Iterator
+    {
+        yield 'text' => ['last week'];
+        yield 'a quoted impossible date' => ["'2026-02-30'"];
+        yield 'a number' => ['20261208'];
+        yield 'a date with a time' => ['2026-12-08 23:30:00'];
     }
 
     public function test_a_contact_must_name_a_known_area(): void

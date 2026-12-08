@@ -102,4 +102,10 @@ return [
     | (file://…/map.html#) when it exists, else gives paths such as /view/gen_incidents/.
     */
     'viewer_url' => null,
+
+    /*
+    | Days after the `checked` date of an entry in notes.yml before mercalli:check warns that the
+    | entry may be out of date. Entries without a `checked` date get no warning. Null turns it off.
+    */
+    'notes_max_age_days' => 180,
 ];

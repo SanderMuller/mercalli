@@ -518,6 +518,8 @@ views {
 
       **Note:** Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.
 
+      **Notes checked:** 2026-12-08
+
       **Access:** Ask the platform team for the read-only AWS role. The database password is in the team vault.
 
       **Links:** [RDS console](https://eu-west-1.console.aws.amazon.com/rds/home?region=eu-west-1#databases:) · [Database runbook](https://example.com/wiki/database-runbook)
@@ -834,6 +836,8 @@ views {
       **Per environment:** production: production-aurora · staging: staging-db
 
       **Note:** Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.
+
+      **Notes checked:** 2026-12-08
 
       **Access:** Ask the platform team for the read-only AWS role. The database password is in the team vault.
 

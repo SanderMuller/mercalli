@@ -11,6 +11,7 @@ gen.vapor:
 gen.vapor.database:
   contact: Database
   note: Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.
+  checked: 2026-12-08
   access: Ask the platform team for the read-only AWS role. The database password is in the team vault.
   links:
     RDS console: https://eu-west-1.console.aws.amazon.com/rds/home?region=eu-west-1#databases:

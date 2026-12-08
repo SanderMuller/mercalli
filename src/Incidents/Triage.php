@@ -169,8 +169,8 @@ final readonly class Triage
     }
 
     /**
-     * The words of the part and of the parts that call it. Not the people to contact: their names
-     * and areas say nothing about what is broken.
+     * The words of the part and of the parts that call it. Not the people to contact or the date of
+     * the last check: they say nothing about what is broken.
      *
      * @return array<int|string, string>
      */
@@ -179,7 +179,7 @@ final readonly class Triage
         $texts = [];
 
         foreach ([$part, ...$this->callers($part)] as $element) {
-            $texts = [...$texts, $element->title, $element->description ?? '', ...array_values(array_diff_key($element->metadata, [Notes::CONTACT => true]))];
+            $texts = [...$texts, $element->title, $element->description ?? '', ...array_values(array_diff_key($element->metadata, array_flip(Notes::NOT_SYMPTOMS)))];
         }
 
         return self::words(implode(' ', $texts));

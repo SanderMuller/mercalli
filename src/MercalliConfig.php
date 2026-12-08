@@ -31,6 +31,7 @@ final readonly class MercalliConfig
         public ?string $likec4Binary,
         public string $buildPath,
         public ?string $viewerUrl = null,
+        public ?int $notesMaxAgeDays = 180,
     ) {}
 
     public static function fromRepository(Repository $config): self
@@ -59,7 +60,24 @@ final readonly class MercalliConfig
             is_string($binary) && $binary !== '' ? $binary : null,
             self::string($config, 'mercalli.build_path'),
             self::viewerUrl($config->get('mercalli.viewer_url')),
+            self::maxAge($config->get('mercalli.notes_max_age_days', 180)),
         );
+    }
+
+    /** Null turns the warning off. A number from env() is a string, so a whole-number string counts. */
+    private static function maxAge(mixed $days): ?int
+    {
+        if ($days === null) {
+            return null;
+        }
+
+        $days = filter_var($days, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($days === false) {
+            throw new InvalidConfig('mercalli.notes_max_age_days must be a whole number of days, 1 or more, or null to turn the warning off.');
+        }
+
+        return $days;
     }
 
     private static function viewerUrl(mixed $url): ?string

@@ -2,6 +2,7 @@
 
 namespace SanderMuller\Mercalli\Generation;
 
+use DateTimeImmutable;
 use SanderMuller\Mercalli\Exceptions\InvalidConfig;
 use SanderMuller\Mercalli\Model\Architecture;
 use SanderMuller\Mercalli\Model\Element;
@@ -26,10 +27,16 @@ final readonly class Notes
     /** The metadata key of the people to contact for a part. */
     public const string CONTACT = 'contact';
 
-    private const array FIELDS = ['note', 'access', 'contact', 'links', 'fix'];
+    /** The metadata key of the date that the team last checked the notes of a part. */
+    public const string CHECKED = 'checked';
+
+    /** Metadata from notes.yml that says nothing about what is broken, so triage does not match on it. */
+    public const array NOT_SYMPTOMS = [self::CONTACT, self::CHECKED];
+
+    private const array FIELDS = ['note', 'access', 'contact', 'checked', 'links', 'fix'];
 
     /**
-     * @param  array<string, array{note: string, access: string, contact: list<string>|null, links: array<string, string>, fix: array<string, string>}>  $entries  element ID → notes
+     * @param  array<string, array{note: string, access: string, contact: list<string>|null, checked: string, links: array<string, string>, fix: array<string, string>}>  $entries  element ID → notes
      * @param  array<string, non-empty-list<string>>  $contacts  area → people to contact, the owner first
      */
     private function __construct(private array $entries, private array $contacts) {}
@@ -85,7 +92,7 @@ final readonly class Notes
 
             $elements[$id] = $element
                 ->withTags(array_map(static fn (string $slug): string => $architecture->incidents->categories[$slug]->tag(), array_map(strval(...), array_keys($entry['fix']))))
-                ->withMetadata(array_filter(['note' => $entry['note'], 'access' => $entry['access']], static fn (string $value): bool => $value !== ''))
+                ->withMetadata(array_filter(['note' => $entry['note'], 'access' => $entry['access'], self::CHECKED => $entry['checked']], static fn (string $value): bool => $value !== ''))
                 ->withNotes($entry['fix'], $entry['links']);
         }
 
@@ -175,7 +182,7 @@ final readonly class Notes
 
     /**
      * @param  array<mixed>  $entry
-     * @return array{note: string, access: string, contact: list<string>|null, links: array<string, string>, fix: array<string, string>}
+     * @return array{note: string, access: string, contact: list<string>|null, checked: string, links: array<string, string>, fix: array<string, string>}
      */
     private static function entry(string $id, array $entry): array
     {
@@ -197,9 +204,50 @@ final readonly class Notes
             'note' => self::text($id, $entry, 'note'),
             'access' => self::text($id, $entry, 'access'),
             self::CONTACT => self::areas($id, $entry),
+            'checked' => self::checked($id, $entry),
             'links' => $links,
             'fix' => self::map($id, $entry, 'fix'),
         ];
+    }
+
+    /**
+     * The entries that the team checked more than `$maxAgeDays` days before `$today`.
+     *
+     * @return array<string, string>  element ID → the date of the last check
+     */
+    public function stale(DateTimeImmutable $today, int $maxAgeDays): array
+    {
+        $limit = $today->modify("-{$maxAgeDays} days")->format('Y-m-d');
+
+        return array_filter(
+            array_map(static fn (array $entry): string => $entry['checked'], $this->entries),
+            static fn (string $checked): bool => $checked !== '' && $checked < $limit,
+        );
+    }
+
+    /**
+     * The date the team last checked the entry, as YYYY-MM-DD. YAML reads an unquoted date as a
+     * timestamp at midnight UTC; a number or a date with a time is not a date, so it stops the run.
+     *
+     * @param  array<mixed>  $entry
+     */
+    private static function checked(string $id, array $entry): string
+    {
+        $value = $entry['checked'] ?? null;
+
+        if ($value === null) {
+            return '';
+        }
+
+        $date = is_int($value) && $value % 86400 === 0 ? gmdate('Y-m-d', $value) : $value;
+
+        $parsed = is_string($date) ? DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
+
+        if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+            throw new InvalidConfig(self::FILE . " entry {$id}: checked must be a date, for example 2026-12-08.");
+        }
+
+        return $date;
     }
 
     /**
