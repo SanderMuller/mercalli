@@ -1,0 +1,122 @@
+{
+    "name": "sandermuller/mercalli",
+    "description": "Zoomable architecture map and incident triage for Laravel apps on Vapor and Laravel Cloud, built on LikeC4.",
+    "keywords": [
+        "sandermuller",
+        "mercalli",
+        "laravel"
+    ],
+    "homepage": "https://github.com/sandermuller/mercalli",
+    "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Sander Muller",
+            "email": "github@scode.nl",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "illuminate/console": "^12.0||^13.0",
+        "illuminate/contracts": "^12.0||^13.0",
+        "illuminate/filesystem": "^12.0||^13.0",
+        "illuminate/process": "^12.0||^13.0",
+        "illuminate/support": "^12.0||^13.0",
+        "spatie/laravel-package-tools": "^1.14",
+        "symfony/yaml": "^7.2||^8.0"
+    },
+    "require-dev": {
+        "driftingly/rector-laravel": "^2.7.3",
+        "laramint/laravel-brain": "^2.7",
+        "larastan/larastan": "^3.10",
+        "laravel/boost": "^2.0||^3.0",
+        "laravel/mcp": "^1.3",
+        "laravel/pao": "^1.0",
+        "laravel/pint": "^1.29",
+        "nunomaduro/collision": "^8.0",
+        "orchestra/testbench": "^10.0||^11.0",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpunit/phpunit": "^11.0||^12.0",
+        "rector/rector": "^2.8",
+        "sandermuller/boost-skills": "^2.27.0",
+        "sandermuller/package-boost-laravel": "^1.0",
+        "sandermuller/rector-preset": "^2.9",
+        "spaze/phpstan-disallowed-calls": "^4.13",
+        "symplify/phpstan-rules": "^14.19",
+        "tomasvotruba/cognitive-complexity": "^1.2",
+        "tomasvotruba/type-coverage": "^2.3"
+    },
+    "suggest": {
+        "laramint/laravel-brain": "Optional source (mercalli.sources.brain): job, listener and observer families, admin panels, outbound HTTP config keys and AI providers",
+        "laravel/mcp": "Adds the mercalli-triage MCP server: symptom or error text to incident categories in one call"
+    },
+    "autoload": {
+        "psr-4": {
+            "SanderMuller\\Mercalli\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "SanderMuller\\Mercalli\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "@clear",
+            "@prepare"
+        ],
+        "clear": "@php vendor/bin/testbench package:purge-skeleton --ansi",
+        "prepare": "@php vendor/bin/testbench package:discover --ansi",
+        "build": "@php vendor/bin/testbench workbench:build --ansi",
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "@build",
+            "@php vendor/bin/testbench serve --ansi"
+        ],
+        "post-install-cmd": [
+            "SanderMuller\\PackageBoostLaravel\\Scripts\\AutoSync::run"
+        ],
+        "post-update-cmd": [
+            "SanderMuller\\PackageBoostLaravel\\Scripts\\AutoSync::run"
+        ],
+        "phpstan": "vendor/bin/phpstan analyse --memory-limit=2G",
+        "phpstan-simplified": "vendor/bin/phpstan analyse --memory-limit=2G --error-format symplify",
+        "phpstan-clear-cache": "vendor/bin/phpstan clear-result-cache",
+        "format": "vendor/bin/pint",
+        "rector": "vendor/bin/rector process",
+        "test": "vendor/bin/phpunit",
+        "test-coverage": "vendor/bin/phpunit --coverage-html=coverage",
+        "sync-ai": "vendor/bin/boost sync",
+        "qa": [
+            "@rector",
+            "@format",
+            "@phpstan-simplified"
+        ],
+        "qa-check": [
+            "vendor/bin/rector process --dry-run",
+            "vendor/bin/pint --test",
+            "@phpstan-simplified",
+            "@test"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SanderMuller\\Mercalli\\MercalliServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "phpstan/extension-installer": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

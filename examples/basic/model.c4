@@ -1,0 +1,22 @@
+// Hand-written part of the example model. mercalli:generate writes generated/ and never touches this file.
+// The element kinds and incident tags come from generated/specification.c4; do not declare them again.
+// The incident categories and their highlight views are generated from the mercalli.incidents config.
+// The Start here view (index) is generated too: it shows the people and systems below next to gen.
+
+model {
+  learner = actor 'Learner'
+
+  mediaStore = system 'Media storage' {
+    description 'Object storage outside the hosting platform. No source detects it, so it is hand-written.'
+  }
+
+  learner -> gen.vapor.api_gateway 'uses the app over HTTPS'
+  gen.app -> mediaStore 'stores and streams media'
+
+  // Change a generated element: add facts, tags and metadata. Do not define elements inside gen.
+  extend gen.vapor.database {
+    metadata {
+      engine 'Aurora MySQL 8'
+    }
+  }
+}

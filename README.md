@@ -1,0 +1,66 @@
+# Mercalli
+
+Zoomable architecture map and incident triage for Laravel apps on Vapor and Laravel Cloud, built on LikeC4.
+
+## Installation
+
+```bash
+composer require sandermuller/mercalli
+```
+
+## Usage
+
+```bash
+php artisan mercalli:generate   # write the model to architecture/generated
+php artisan mercalli:build      # build the offline viewer and the incident guide
+```
+
+### When something is broken
+
+`php artisan mercalli:build` writes three files: `index.html`, the start page where you choose
+between an incident, the map and the AI setup; `map.html`, the LikeC4 map; and `incident.html`, the
+incident guide. It refuses to build when the generated model is not current: run
+`mercalli:generate` first, so the map and the guide show the same model. Three ways in, all with the
+same ranking and the same fix steps:
+
+- **The incident guide.** Open `index.html`, or open `incident.html` directly. Type what is broken or
+  paste the error. It ranks the likely causes and shows, per part, the resource name per environment, how
+  to get access, the facts that matter (timeouts, memory, queues) and the steps to fix it, with links
+  into the map.
+- **The terminal.** `php artisan mercalli:triage "SQLSTATE[HY000]: 1205 Lock wait timeout exceeded"`.
+  Add `--json` for scripts.
+- **An AI assistant.** `php artisan mercalli:mcp --write` registers the `triage` MCP tool and the LikeC4
+  MCP server. The `mercalli-triage` skill tells the assistant how to use them.
+
+The map itself opens on **Start here**. The amber **Something is broken?** node leads to a picker per
+kind of problem, and each one shows the parts that can cause it in red.
+
+### What the team knows
+
+Code cannot show how to get access or the team's own runbooks. Put that in `architecture/notes.yml`,
+next to the model, and review it like code. Name the vault or the role, never a secret:
+
+```yaml
+gen.vapor.database:
+  note: Aurora MySQL 8, one writer.
+  access: AWS SSO role "prod-readonly". Ask #platform for write access.
+  links:
+    Runbook: https://wiki.example.com/runbooks/database
+  fix:
+    database: Post in #incidents before you stop a query.
+```
+
+`fix` steps go before the general steps of the hosting preset. Steps under a category also put the
+part in that category, so it shows in that incident and its views. Set `mercalli.viewer_url` to the
+address of the published map (for the build: `https://…/map.html#`) to get full links in triage.
+Without it, triage links to the local build when it exists.
+
+## Testing
+
+```bash
+composer test
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -1,0 +1,11 @@
+laravel: '@testbench'
+
+providers:
+  - Laravel\Boost\BoostServiceProvider
+  - SanderMuller\Mercalli\MercalliServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider
+
+env:
+  - CACHE_STORE=array
+  - SESSION_DRIVER=array
+  - APP_KEY=base64:jbW57vt1JZaeclbYNTZBLbn5RTjGQnmLgJIytF9BvlQ=

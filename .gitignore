@@ -1,5 +1,5 @@
 # Dependencies
-composer.lock
+/composer.lock
 /vendor
 /node_modules
 auth.json

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Something is broken? · {{title}}</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fff; --text: #18181b; --muted: #52525b; --faint: #71717a;
+    --line: rgb(9 9 11 / 0.1); --well: #fafafa; --code: #f4f4f5;
+    --accent: #b45309; --accent-soft: #fffbeb; --danger: #b91c1c; --link: #1d4ed8;
+    --focus: #2563eb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09090b; --text: #f4f4f5; --muted: #a1a1aa; --faint: #a1a1aa;
+      --line: rgb(255 255 255 / 0.1); --well: #18181b; --code: #27272a;
+      --accent: #fbbf24; --accent-soft: rgb(251 191 36 / 0.08); --danger: #f87171; --link: #93c5fd;
+      --focus: #60a5fa;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 64rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  h1 { font-size: 1.875rem; font-weight: 600; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin: 0; text-wrap: balance; }
+  h3 { font-size: 1rem; font-weight: 600; margin: 0; }
+  p { margin: 0; text-wrap: pretty; }
+  a { color: var(--link); text-underline-offset: 2px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  code { font: 0.875em/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+  .lead { color: var(--muted); margin-top: 0.5rem; max-width: 60ch; }
+  .pages { display: flex; gap: 1.25rem; font-size: 0.875rem; margin-bottom: 1.5rem; }
+  .search { margin-top: 1.75rem; }
+  .search label { display: block; font-weight: 500; margin-bottom: 0.5rem; }
+  .search textarea {
+    width: 100%; min-height: 5.5rem; resize: vertical; padding: 0.75rem 1rem; font: inherit; color: inherit;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  }
+  @media (prefers-color-scheme: dark) { .search textarea { background: var(--well); box-shadow: none; } }
+  .search textarea:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
+  .hint { color: var(--faint); font-size: 0.875rem; margin-top: 0.5rem; }
+  .status { margin-top: 2rem; color: var(--muted); }
+  .results { list-style: none; margin: 1rem 0 0; padding: 0; }
+  .category { border-top: 1px solid var(--line); padding: 1.5rem 0; }
+  .category > summary { list-style: none; cursor: pointer; display: grid; gap: 0.25rem; }
+  .category > summary::-webkit-details-marker { display: none; }
+  .category > summary .row { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+  .category > summary h2::before { content: "▸" / ""; display: inline-block; width: 1.25rem; color: var(--faint); }
+  .category[open] > summary h2::before { content: "▾" / ""; }
+  .rank { font-size: 0.875rem; font-weight: 500; color: var(--accent); }
+  .symptoms { color: var(--muted); padding-left: 1.25rem; max-width: 75ch; }
+  .matched { padding-left: 1.25rem; font-size: 0.875rem; color: var(--muted); }
+  .matched mark { background: var(--accent-soft); color: inherit; padding: 0 0.2em; border-radius: 3px; }
+  .body { padding: 1.25rem 0 0 1.25rem; display: grid; gap: 1.5rem; }
+  dl.first { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.5rem; margin: 0; }
+  dl.first dt { font-weight: 500; }
+  dl.first dd { margin: 0; color: var(--muted); }
+  @media (max-width: 40rem) { dl.first { grid-template-columns: 1fr; gap: 0.125rem; } dl.first dd { margin-bottom: 0.5rem; } }
+  .section-title { font-size: 0.875rem; font-weight: 600; color: var(--muted); margin-bottom: 0.5rem; }
+  .parts { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0.75rem; }
+  .part + .part { border-top: 1px solid var(--line); }
+  .part > details > summary { cursor: pointer; padding: 0.875rem 1rem 0.875rem 2.25rem; display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; list-style: none; }
+  .part > details > summary::-webkit-details-marker { display: none; }
+  .part > details > summary h3::before { content: "▸" / ""; display: inline-block; width: 1.25rem; margin-left: -1.25rem; color: var(--faint); }
+  .part > details[open] > summary h3::before { content: "▾" / ""; }
+  .part-id { font: 0.8125rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--faint); }
+  .badge { font-size: 0.75rem; font-weight: 500; padding: 0.125rem 0.5rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.fix { color: var(--accent); border-color: currentColor; }
+  .part-body { padding: 0 1rem 1rem 2.25rem; display: grid; gap: 1rem; }
+  dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; font-size: 0.9375rem; }
+  dl.facts dt { font-weight: 500; }
+  dl.facts dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+  .access { background: var(--accent-soft); border-radius: 0.5rem; padding: 0.75rem 1rem; }
+  .access strong { display: block; font-size: 0.875rem; }
+  .missing { color: var(--faint); font-size: 0.9375rem; }
+  .prose { line-height: 1.75; max-width: 75ch; }
+  .prose ol, .prose ul { margin: 0; padding-left: 1.5rem; }
+  .prose li + li { margin-top: 0.5rem; }
+  .prose p + p, .prose p + ol, .prose ol + p, .prose h4 { margin-top: 0.75rem; }
+  .prose h4 { font-size: 0.9375rem; margin-bottom: 0; }
+  .risks { margin: 0; padding-left: 1.25rem; color: var(--muted); }
+  .risks li::marker { color: var(--danger); }
+  .links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+  .more { color: var(--faint); font-size: 0.9375rem; }
+  .others { margin-top: 2.5rem; }
+  .others summary { cursor: pointer; color: var(--muted); }
+  footer { margin-top: 3rem; color: var(--faint); font-size: 0.875rem; }
+  @media (max-width: 40rem) { main { padding-top: 1.5rem; } h1 { font-size: 1.5rem; } .body, .symptoms, .matched { padding-left: 0; } .part-body { padding-left: 1rem; } }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="Pages" class="pages"><a href="index.html">Start page</a><a href="map.html">The map</a></nav>
+  <header>
+    <h1>Something is broken?</h1>
+    <p class="lead">Describe what you see, or paste the error. The guide ranks what can cause it, shows how to reach each part, and the steps to fix it.</p>
+  </header>
+
+  <form class="search" role="search" onsubmit="return false">
+    <label for="symptom">What is broken</label>
+    <textarea autofocus id="symptom" name="symptom" placeholder="For example: SQLSTATE[HY000] 1205 Lock wait timeout exceeded, or: users get a 504 on the player" spellcheck="false"></textarea>
+    <p class="hint">Use words from the error, the HTTP status, the step that fails, or the name of a resource such as a function, database, queue or domain. Press <kbd>/</kbd> to come back here.</p>
+  </form>
+
+  <p aria-live="polite" class="status" id="status"></p>
+  <ol class="results" id="results"></ol>
+  <details class="others" hidden id="others">
+    <summary id="others-title"></summary>
+    <ol class="results" id="others-list"></ol>
+  </details>
+
+  <footer>
+    <p id="footer"></p>
+  </footer>
+</main>
+
+<script id="guide-data" type="application/json">{{data}}</script>
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('guide-data').textContent);
+  const stop = new Set(data.stopWords);
+  const negations = new Set(data.negations);
+  const synonymsOf = (word) => Object.keys(data.synonyms).filter((canonical) => data.synonyms[canonical].includes(word));
+  const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  // Whole names only, as in mercalli:triage: vapor-app-production does not match inside vapor-app-production-cli.
+  const nameIn = (raw, names) => names.find((name) => new RegExp(`(?<![\\w.-])${escapeRegExp(name)}(?![\\w-]|\\.\\w)`).test(raw));
+  const $ = (id) => document.getElementById(id);
+  const input = $('symptom');
+
+  const escape = (text) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  // The same rough stem as mercalli:triage: deploys, deployed and deploying all become deploy.
+  const stem = (word) => {
+    if (/^\d+$/.test(word)) return word;
+    for (const [suffix, minimum] of [['s', 4], ['ing', 5], ['ed', 5], ['e', 4]]) {
+      if (word.length > minimum && word.endsWith(suffix)) word = word.slice(0, -suffix.length);
+    }
+    return word;
+  };
+
+  // The same words as mercalli:triage: lowercase, three characters or a number, no stop words, no negated words, stemmed.
+  // Stem → the word as typed, to show why a category matches.
+  const words = (text) => {
+    const found = new Map();
+    let negated = false;
+    for (const word of text.toLowerCase().split(/[^a-z0-9]+/)) {
+      if (word === '') continue;
+      if (negations.has(word)) { negated = true; continue; }
+      const synonyms = synonymsOf(word);
+      const isWord = (word.length >= 3 || /^\d+$/.test(word)) && !stop.has(word);
+      if (!isWord && synonyms.length === 0) continue;
+      if (!negated) {
+        for (const counted of isWord ? [word, ...synonyms] : synonyms) {
+          if (!found.has(stem(counted))) found.set(stem(counted), word);
+        }
+      }
+      negated = false;
+    }
+    return found;
+  };
+
+  const score = (category, text, raw) => {
+    let total = 0;
+    let matched = [];
+    const sharedWords = new Set();
+    for (const [phrase, phraseWords] of category.phrases) {
+      const shared = phraseWords.filter((w) => text.has(w));
+      if (phraseWords.length > 0 && shared.length === phraseWords.length) {
+        total += 2 * phraseWords.length + 1;
+        matched.push(phrase);
+      } else {
+        total += shared.length + 2 * shared.filter((w) => /^\d+$/.test(w)).length;
+        shared.forEach((w) => sharedWords.add(text.get(w)));
+      }
+    }
+    for (const p of category.parts) {
+      const name = nameIn(raw, p.resourceNames);
+      if (name) {
+        total += 6;
+        matched.push(name);
+      }
+    }
+    for (const [title, titleWords] of category.partNames) {
+      if (titleWords.every((w) => text.has(w))) {
+        total += 2;
+        matched.push(title);
+      }
+    }
+    if (matched.length === 0) matched = [...sharedWords];
+    // A part that the text names comes first within its group, as in mercalli:triage.
+    const mentions = (p) => p.words.filter((w) => text.has(w)).length;
+    const named = (p) => (nameIn(raw, p.resourceNames) ? 0 : 1);
+    const sorted = [...category.parts].sort((a, b) => named(a) - named(b) || (a.rank === 3) - (b.rank === 3) || mentions(b) - mentions(a) || a.rank - b.rank);
+    const parts = sorted.slice(0, data.partsLimit);
+    return { category: { ...category, parts, moreParts: sorted.length - parts.length }, total, matched: [...new Set(matched)] };
+  };
+
+  // Markdown as the fix steps use it: numbered and bullet lists, headings, bold, code and links.
+  const inline = (text) => escape(text)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" rel="noreferrer">$1</a>');
+
+  const markdown = (text) => {
+    const out = [];
+    let list = null;
+    const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+    for (const line of text.split('\n')) {
+      const ordered = line.match(/^\s*\d+\.\s+(.*)$/);
+      const bullet = line.match(/^\s*[-*]\s+(.*)$/);
+      const heading = line.match(/^#{1,6}\s+(.*)$/);
+      if (ordered || bullet) {
+        const tag = ordered ? 'ol' : 'ul';
+        if (list !== tag) { close(); out.push(`<${tag}>`); list = tag; }
+        out.push(`<li>${inline((ordered || bullet)[1])}</li>`);
+      } else if (line.trim() === '') {
+        close();
+      } else if (heading) {
+        close(); out.push(`<h4>${inline(heading[1])}</h4>`);
+      } else {
+        close(); out.push(`<p>${inline(line)}</p>`);
+      }
+    }
+    close();
+    return out.join('');
+  };
+
+  const facts = (pairs) => {
+    const rows = pairs.filter(([, value]) => value).map(([term, value]) => `<dt>${escape(term)}</dt><dd>${escape(value)}</dd>`);
+    return rows.length ? `<dl class="facts">${rows.join('')}</dl>` : '';
+  };
+
+  const part = (p, open) => `
+    <li class="part"><details${open ? ' open' : ''}>
+      <summary><h3>${escape(p.title)}</h3><span aria-hidden="true" class="part-id">${escape(p.id)}</span>${p.steps ? '<span class="badge fix">fix steps</span>' : ''}</summary>
+      <div class="part-body">
+        ${p.access ? `<div class="access"><strong>How to get access</strong>${inline(p.access)}</div>` : ''}
+        ${facts([['Per environment', p.names], ['Note', p.note], ...Object.entries(p.facts)])}
+        ${Object.keys(p.links).length ? `<p class="links">${Object.entries(p.links).filter(([, u]) => /^https?:\/\//i.test(u)).map(([t, u]) => `<a href="${escape(u)}" rel="noreferrer">${escape(t)}</a>`).join('')}</p>` : ''}
+        ${p.steps ? `<div class="prose">${markdown(p.steps)}</div>` : '<p class="missing">No fix steps for this part yet. The team can add them in notes.yml.</p>'}
+      </div>
+    </details></li>`;
+
+  const viewLinks = (urls) => urls.map((url) => `<a href="${escape(url)}">${escape(data.viewTitles[url] || url)}</a>`).join('');
+
+  const category = (result, position, open) => {
+    const c = result.category;
+    const firstFix = c.parts.findIndex((p) => p.steps);
+    return `
+    <li><details class="category"${open ? ' open' : ''}>
+      <summary>
+        <div class="row"><h2>${escape(c.title)}</h2>${position !== null ? `<span class="rank">${position === 0 ? 'Most likely' : `Option ${position + 1}`}</span>` : ''}</div>
+        ${result.matched.length ? `<p class="matched">Matches: ${result.matched.map((m) => `<mark>${escape(m)}</mark>`).join(', ')}</p>` : `<p class="symptoms">${escape(c.symptoms)}</p>`}
+      </summary>
+      <div class="body">
+        <dl class="first"><dt>Check first</dt><dd>${escape(c.checks)}</dd><dt>Where to look</dt><dd>${escape(c.whereToLook)}</dd></dl>
+        <section>
+          <p class="section-title">Parts that can cause it</p>
+          <ol class="parts">${c.parts.map((p, i) => part(p, open && i === firstFix)).join('')}</ol>
+          ${c.moreParts ? `<p class="more">${c.moreParts} more parts in the map.</p>` : ''}
+        </section>
+        ${c.risks.length ? `<section><p class="section-title">Known risks</p><ul class="risks">${c.risks.map((r) => `<li>${escape(r)}</li>`).join('')}</ul></section>` : ''}
+        <section><p class="section-title">Open in the map</p><p class="links">${viewLinks([...c.views, ...c.flows])}</p></section>
+      </div>
+    </details></li>`;
+  };
+
+  const render = () => {
+    const text = words(input.value);
+    const raw = input.value.toLowerCase();
+    const all = data.categories.map((c) => score(c, text, raw)).sort((a, b) => b.total - a.total || (a.category.category < b.category.category ? -1 : a.category.category > b.category.category ? 1 : 0));
+    const hits = text.size ? all.filter((r) => r.total > 0) : [];
+    const strong = hits.slice(0, 3);
+    const rest = text.size ? all.filter((r) => !strong.includes(r)) : all;
+
+    $('results').innerHTML = strong.map((r, i) => category(r, i, i === 0)).join('');
+    $('status').textContent = !text.size
+      ? 'Or pick the kind of problem below.'
+      : strong.length ? `${strong.length} likely ${strong.length === 1 ? 'cause' : 'causes'}, best first.` : 'Nothing matches these words. Try the error class, the HTTP status, or the step that fails, or pick below.';
+    $('others').hidden = rest.length === 0;
+    $('others').open = !strong.length;
+    $('others-title').textContent = text.size ? `All other kinds of problems (${rest.length})` : `All kinds of problems (${rest.length})`;
+    $('others-list').innerHTML = rest.map((r) => category({ ...r, matched: [] }, null, false)).join('');
+    history.replaceState(null, '', input.value.trim() ? `#q=${encodeURIComponent(input.value.trim())}` : location.pathname);
+  };
+
+  let timer;
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 120); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '/' && document.activeElement !== input) { event.preventDefault(); input.focus(); }
+  });
+
+  const query = new URLSearchParams(location.hash.slice(1)).get('q');
+  if (query) input.value = query;
+  $('footer').textContent = `${data.title} · generated by mercalli. The same ranking runs in php artisan mercalli:triage and the triage MCP tool.`;
+  render();
+})();
+</script>
+</body>
+</html>
