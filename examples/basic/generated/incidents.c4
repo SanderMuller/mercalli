@@ -516,7 +516,7 @@ views {
 
       **Per environment:** production: production-aurora · staging: staging-db
 
-      **Note:** Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.
+      **Note:** Aurora MySQL 8 in `eu-west-1`. Snapshots every night, kept 7 days.
 
       **Notes checked:** 2026-12-08
 
@@ -835,7 +835,7 @@ views {
 
       **Per environment:** production: production-aurora · staging: staging-db
 
-      **Note:** Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.
+      **Note:** Aurora MySQL 8 in `eu-west-1`. Snapshots every night, kept 7 days.
 
       **Notes checked:** 2026-12-08
 

@@ -67,6 +67,9 @@ the owner is not reachable. A part names one area or a list of areas under `cont
 take the same contacts unless they name their own, so one `contact` on `gen.vapor` covers every Vapor
 part. `contact: []` gives a part and its child parts no contacts. The guide, triage and the incident views show the contacts before the steps.
 
+In the incident guide, `note`, `access` and `contact` show inline Markdown: `code`, **bold** and
+[links](https://example.com). `fix` steps show full Markdown, with lists and headings.
+
 Add `checked: 2026-12-08` to an entry when the team checks it. The guide, triage and the incident
 views show the date, and `mercalli:check` warns when it is older than `mercalli.notes_max_age_days`
 (180 by default, null turns it off). The warning does not fail the check. Write a real date:
