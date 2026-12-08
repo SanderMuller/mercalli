@@ -2,9 +2,18 @@
 model {
   extend gen {
     integrations = container 'Integrations' {
+      style {
+        color external
+      }
       description 'External systems the app uses or that call the app.'
       identity = container 'Identity and SSO' {
+        style {
+          color external
+        }
         saml = system 'SAML' {
+          style {
+            color external
+          }
           metadata {
             access 'The dashboard or admin of SAML: its status page, logs, usage and keys. Ask the owner of the SAML account for access.'
             packages 'codegreencreative/laravel-samlidp'
@@ -12,14 +21,26 @@ model {
         }
       }
       learning = container 'Learning standards' {
+        style {
+          color external
+        }
         lti = system 'LTI' {
+          style {
+            color external
+          }
           metadata {
             access 'The dashboard or admin of LTI: its status page, logs, usage and keys. Ask the owner of the LTI account for access.'
           }
         }
       }
       payments = container 'Payments' {
+        style {
+          color external
+        }
         mollie = system 'Mollie' {
+          style {
+            color external
+          }
           metadata {
             access 'The dashboard or admin of Mollie: its status page, logs, usage and keys. Ask the owner of the Mollie account for access. The app reads its settings from the config: `services.mollie`.'
             configKeys 'services.mollie'
@@ -30,8 +51,8 @@ model {
     }
   }
 
-  gen.integrations.identity.saml -> gen.app.http.saml 'calls'
-  gen.integrations.learning.lti -> gen.app.http.lti 'calls'
+  gen.integrations.identity.saml -[request]-> gen.app.http.saml 'calls'
+  gen.integrations.learning.lti -[request]-> gen.app.http.lti 'calls'
 }
 
 views {

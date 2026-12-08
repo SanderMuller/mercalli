@@ -122,7 +122,7 @@ final class IncidentCatalogOutputTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
         $incidents = $this->generated('incidents.c4');
 
-        $this->assertStringContainsString("gen.incidents.database -> gen.vapor.database 'can be caused by'", $incidents);
+        $this->assertStringContainsString("gen.incidents.database -[cause]-> gen.vapor.database 'can be caused by'", $incidents);
         $this->assertMatchesRegularExpression('/view gen_incidents of gen\\.incidents \\{\\n    title [^\\n]+\\n    description [^\\n]+\\n    include gen\\.incidents\\.ai with/', $incidents);
         $this->assertStringContainsString("view gen_vapor of gen.vapor {\n    title 'Areas / AWS via Vapor'\n    include *\n    exclude gen.incidents, gen.incidents.*", $this->generated('vapor.c4'));
         $this->assertStringContainsString('exclude gen.incidents -> *', $this->generated('gen.c4'));

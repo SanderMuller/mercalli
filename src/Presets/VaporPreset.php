@@ -9,6 +9,7 @@ use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Flow;
 use SanderMuller\Mercalli\Model\FlowStep;
 use SanderMuller\Mercalli\Model\Origin;
+use SanderMuller\Mercalli\Model\RelationKind;
 use SanderMuller\Mercalli\Sources\Laravel\RouteGroup;
 use SanderMuller\Mercalli\Sources\Laravel\ScheduleSource;
 
@@ -88,7 +89,7 @@ final readonly class VaporPreset implements Preset
         }
 
         if ($builder->has(ScheduleSource::ID)) {
-            $builder->relation(self::ID . '.cli_lambda', ScheduleSource::ID, 'runs scheduled tasks');
+            $builder->relation(self::ID . '.cli_lambda', ScheduleSource::ID, 'runs scheduled tasks', RelationKind::Async);
         }
     }
 
@@ -122,30 +123,30 @@ final readonly class VaporPreset implements Preset
         }
 
         $builder
-            ->relation("{$id}.dns", "{$id}.api_gateway", 'resolves the app domains to')
-            ->relation("{$id}.dns", "{$id}.cloudfront", 'resolves the asset domain to')
-            ->relation("{$id}.api_gateway", "{$id}.http_lambda", 'invokes')
-            ->relation("{$id}.http_lambda", 'gen.app', 'runs HTTP requests')
-            ->relation("{$id}.queue_lambda", 'gen.app', 'runs jobs')
-            ->relation("{$id}.cli_lambda", 'gen.app', 'runs commands')
-            ->relation("{$id}.http_lambda", "{$id}.database", 'reads/writes')
-            ->relation("{$id}.http_lambda", "{$id}.cache", 'reads/writes')
-            ->relation("{$id}.http_lambda", "{$id}.dynamodb", 'reads/writes')
-            ->relation("{$id}.http_lambda", "{$id}.s3", 'reads/writes files')
-            ->relation("{$id}.http_lambda", "{$id}.sqs", 'dispatches jobs')
-            ->relation("{$id}.sqs", "{$id}.queue_lambda", 'delivers jobs')
-            ->relation("{$id}.queue_lambda", "{$id}.database", 'reads/writes')
-            ->relation("{$id}.queue_lambda", "{$id}.cache", 'reads/writes')
-            ->relation("{$id}.queue_lambda", "{$id}.dynamodb", 'reads/writes')
-            ->relation("{$id}.queue_lambda", "{$id}.sqs", 'releases jobs for retry')
-            ->relation("{$id}.queue_lambda", "{$id}.s3", 'reads/writes files')
-            ->relation("{$id}.scheduler", "{$id}.cli_lambda", 'runs schedule:run')
-            ->relation("{$id}.cli_lambda", "{$id}.database", 'reads/writes, runs migrations')
-            ->relation("{$id}.cli_lambda", "{$id}.sqs", 'dispatches jobs')
-            ->relation("{$id}.cloudfront", "{$id}.assets", 'serves assets from')
-            ->relation("{$id}.deployer", "{$id}.assets", 'uploads assets')
-            ->relation("{$id}.deployer", "{$id}.cli_lambda", 'runs deploy hooks')
-            ->relation("{$id}.deployer", "{$id}.http_lambda", 'activates the release');
+            ->relation("{$id}.dns", "{$id}.api_gateway", 'resolves the app domains to', RelationKind::Request)
+            ->relation("{$id}.dns", "{$id}.cloudfront", 'resolves the asset domain to', RelationKind::Request)
+            ->relation("{$id}.api_gateway", "{$id}.http_lambda", 'invokes', RelationKind::Request)
+            ->relation("{$id}.http_lambda", 'gen.app', 'runs HTTP requests', RelationKind::Request)
+            ->relation("{$id}.queue_lambda", 'gen.app', 'runs jobs', RelationKind::Async)
+            ->relation("{$id}.cli_lambda", 'gen.app', 'runs commands', RelationKind::Request)
+            ->relation("{$id}.http_lambda", "{$id}.database", 'reads/writes', RelationKind::Data)
+            ->relation("{$id}.http_lambda", "{$id}.cache", 'reads/writes', RelationKind::Data)
+            ->relation("{$id}.http_lambda", "{$id}.dynamodb", 'reads/writes', RelationKind::Data)
+            ->relation("{$id}.http_lambda", "{$id}.s3", 'reads/writes files', RelationKind::Data)
+            ->relation("{$id}.http_lambda", "{$id}.sqs", 'dispatches jobs', RelationKind::Async)
+            ->relation("{$id}.sqs", "{$id}.queue_lambda", 'delivers jobs', RelationKind::Async)
+            ->relation("{$id}.queue_lambda", "{$id}.database", 'reads/writes', RelationKind::Data)
+            ->relation("{$id}.queue_lambda", "{$id}.cache", 'reads/writes', RelationKind::Data)
+            ->relation("{$id}.queue_lambda", "{$id}.dynamodb", 'reads/writes', RelationKind::Data)
+            ->relation("{$id}.queue_lambda", "{$id}.sqs", 'releases jobs for retry', RelationKind::Async)
+            ->relation("{$id}.queue_lambda", "{$id}.s3", 'reads/writes files', RelationKind::Data)
+            ->relation("{$id}.scheduler", "{$id}.cli_lambda", 'runs schedule:run', RelationKind::Async)
+            ->relation("{$id}.cli_lambda", "{$id}.database", 'reads/writes, runs migrations', RelationKind::Data)
+            ->relation("{$id}.cli_lambda", "{$id}.sqs", 'dispatches jobs', RelationKind::Async)
+            ->relation("{$id}.cloudfront", "{$id}.assets", 'serves assets from', RelationKind::Request)
+            ->relation("{$id}.deployer", "{$id}.assets", 'uploads assets', RelationKind::Change)
+            ->relation("{$id}.deployer", "{$id}.cli_lambda", 'runs deploy hooks', RelationKind::Change)
+            ->relation("{$id}.deployer", "{$id}.http_lambda", 'activates the release', RelationKind::Change);
 
         $builder
             ->platform('vapor', 'Vapor')

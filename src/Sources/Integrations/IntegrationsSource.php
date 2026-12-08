@@ -14,6 +14,7 @@ use SanderMuller\Mercalli\Model\ArchitectureBuilder;
 use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Id;
 use SanderMuller\Mercalli\Model\Origin;
+use SanderMuller\Mercalli\Model\RelationKind;
 use SanderMuller\Mercalli\Sources\AppNamespace;
 use SanderMuller\Mercalli\Sources\Laravel\EventListeners;
 use SanderMuller\Mercalli\Sources\Laravel\RouteGroups;
@@ -123,10 +124,10 @@ final readonly class IntegrationsSource implements Source
 
             $builder
                 ->element(new Element($integration->id(), 'system', $integration->title, tags: $integration->tags(), metadata: $integration->metadata()), $origin)
-                ->relation(Id::ROOT . '.app', $integration->id(), 'uses');
+                ->relation(Id::ROOT . '.app', $integration->id(), 'uses', RelationKind::Request);
 
             foreach ($integration->routeGroups() as $routeGroup) {
-                $builder->relation($integration->id(), $routeGroup, 'calls');
+                $builder->relation($integration->id(), $routeGroup, 'calls', RelationKind::Request);
             }
         }
     }

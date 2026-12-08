@@ -70,7 +70,7 @@ final class NotesTest extends TestCase
         $parts = array_column($report['matches'][0]['parts'], 'steps', 'id');
 
         $this->assertSame('Restore the export bucket first.', $parts['gen.vapor.s3'] ?? null);
-        $this->assertStringContainsString('gen.incidents.database -> gen.vapor.s3', $this->generated('incidents.c4'));
+        $this->assertStringContainsString('gen.incidents.database -[cause]-> gen.vapor.s3', $this->generated('incidents.c4'));
     }
 
     public function test_notes_for_an_element_that_is_not_in_the_model_stop_the_run(): void

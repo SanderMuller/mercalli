@@ -10,6 +10,7 @@ use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Flow;
 use SanderMuller\Mercalli\Model\Id;
 use SanderMuller\Mercalli\Model\Relation;
+use SanderMuller\Mercalli\Model\RelationKind;
 
 /**
  * Writes the architecture as LikeC4 DSL: one file for the specification, one for the root, and
@@ -35,6 +36,19 @@ final class C4Emitter
     private const string INCIDENT_EXCLUDE = IncidentElements::CONTAINER . ', ' . IncidentElements::CONTAINER . '.*';
 
     private const array DEPLOYMENT_NODE_KINDS = ['hosting', 'platform', 'environment'];
+
+    /** Relationship kinds and their line, so a reader can tell a request from a queued job or a deploy step. */
+    private const array RELATION_STYLES = [
+        'request' => ['line solid'],
+        'async' => ['line dotted', 'color sky'],
+        'data' => ['line dashed'],
+        'change' => ['line dashed', 'color amber'],
+        'failover' => ['line dashed', 'color red'],
+        'cause' => ['line dotted', 'color amber'],
+    ];
+
+    /** A description longer than this shows its first sentence on the node, and the whole text in the details. */
+    private const int NODE_TEXT_LENGTH = 120;
 
     /** @var array<string, true> */
     private array $viewIds = [];
@@ -70,6 +84,7 @@ final class C4Emitter
     {
         $out = new Lines();
         $out->open('specification');
+        $out->line('color ' . ElementStyle::EXTERNAL_COLOR . ' ' . ElementStyle::EXTERNAL_COLOR_VALUE);
 
         foreach (self::KINDS as $kind => $style) {
             if ($style === null) {
@@ -78,17 +93,17 @@ final class C4Emitter
                 continue;
             }
 
-            $out->open("element {$kind}")->open('style');
-
-            foreach (explode('; ', $style) as $property) {
-                $out->line($property);
-            }
-
-            $out->close()->close();
+            $out->open("element {$kind}");
+            $this->block($out, 'style', explode('; ', $style));
+            $out->close();
         }
 
         foreach (self::DEPLOYMENT_NODE_KINDS as $kind) {
             $out->line("deploymentNode {$kind}");
+        }
+
+        foreach (RelationKind::cases() as $kind) {
+            $this->block($out, "relationship {$kind->value}", self::RELATION_STYLES[$kind->value]);
         }
 
         foreach ($architecture->tags() as $tag) {
@@ -174,9 +189,10 @@ final class C4Emitter
     private function element(Lines $out, Element $element, ?Architecture $architecture = null): void
     {
         $children = $architecture?->children($element->id) ?? [];
+        $style = $architecture === null ? [] : ElementStyle::of($element, $architecture)->lines();
         $head = "{$element->name()} = {$element->kind} " . Dsl::string($element->title);
         $hasBody = $element->tags !== [] || $element->technology !== null || $element->description !== null
-            || $element->metadata !== [] || $element->fixes !== [] || $element->links !== [] || $children !== [];
+            || $element->metadata !== [] || $element->fixes !== [] || $element->links !== [] || $children !== [] || $style !== [];
 
         if (! $hasBody) {
             $out->line($head);
@@ -190,12 +206,18 @@ final class C4Emitter
             $out->line(implode(' ', array_map(static fn (string $tag): string => "#{$tag}", $element->tags)));
         }
 
+        if ($style !== []) {
+            $this->block($out, 'style', $style);
+        }
+
         if ($element->technology !== null) {
             $out->line('technology ' . Dsl::string($element->technology));
         }
 
-        if ($element->summary !== null) {
-            $out->line('summary ' . Dsl::string($element->summary));
+        $summary = $element->summary ?? $this->nodeText($element->description);
+
+        if ($summary !== null) {
+            $out->line('summary ' . Dsl::string($summary));
         }
 
         if ($element->description !== null) {
@@ -239,6 +261,44 @@ final class C4Emitter
     }
 
     /**
+     * @param  list<string>  $properties
+     */
+    private function block(Lines $out, string $head, array $properties): void
+    {
+        if ($properties === []) {
+            $out->line($head);
+
+            return;
+        }
+
+        $out->open($head);
+
+        foreach ($properties as $property) {
+            $out->line($property);
+        }
+
+        $out->close();
+    }
+
+    /** The first sentence of a long one-line description, so the node stays small. */
+    private function nodeText(?string $description): ?string
+    {
+        if ($description === null || str_contains($description, "\n") || mb_strlen($description) <= self::NODE_TEXT_LENGTH) {
+            return null;
+        }
+
+        $sentence = preg_split('/(?<=\.)\s/', $description, 2)[0] ?? $description;
+
+        if (mb_strlen($sentence) <= self::NODE_TEXT_LENGTH) {
+            return $sentence;
+        }
+
+        $cut = mb_substr($sentence, 0, self::NODE_TEXT_LENGTH);
+
+        return rtrim(mb_substr($cut, 0, (int) mb_strrpos($cut, ' ')), ' ,;:') . '…';
+    }
+
+    /**
      * @param  callable(Relation): bool  $belongsHere
      */
     private function relations(Lines $out, Architecture $architecture, callable $belongsHere): void
@@ -252,7 +312,7 @@ final class C4Emitter
         $out->blank();
 
         foreach ($relations as $relation) {
-            $out->line("{$relation->from} -> {$relation->to} " . Dsl::string($relation->label));
+            $out->line("{$relation->from} -[{$relation->kind->value}]-> {$relation->to} " . Dsl::string($relation->label));
         }
     }
 

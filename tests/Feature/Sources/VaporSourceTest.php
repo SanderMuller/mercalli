@@ -127,7 +127,7 @@ final class VaporSourceTest extends TestCase
         $environments = explode('staging = environment', $vapor);
 
         $this->assertStringContainsString("names 'production: app-uploads'", $vapor);
-        $this->assertStringContainsString("gen.vapor.cloudfront -> gen.vapor.assets 'serves assets from'", $vapor);
+        $this->assertStringContainsString("gen.vapor.cloudfront -[request]-> gen.vapor.assets 'serves assets from'", $vapor);
         $this->assertStringContainsString("gen.vapor.deployer -> gen.vapor.assets 'upload the release assets'", $vapor);
         $this->assertStringContainsString('instanceOf gen.vapor.s3', $environments[0]);
         $this->assertStringContainsString('instanceOf gen.vapor.assets', $environments[0]);
@@ -142,9 +142,9 @@ final class VaporSourceTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
         $vapor = $this->generated('vapor.c4');
 
-        $this->assertMatchesRegularExpression("/http_lambda = component[^}]*tmpStorage '1024 MB'/s", $vapor);
-        $this->assertMatchesRegularExpression("/cli_lambda = component[^}]*tmpStorage '2048 MB'/s", $vapor);
-        $this->assertMatchesRegularExpression("/queue_lambda = component[^}]*tmpStorage '4096 MB'/s", $vapor);
+        $this->assertMatchesRegularExpression("/http_lambda = component(?:style \\{[^}]*\\}|[^}])*tmpStorage '1024 MB'/s", $vapor);
+        $this->assertMatchesRegularExpression("/cli_lambda = component(?:style \\{[^}]*\\}|[^}])*tmpStorage '2048 MB'/s", $vapor);
+        $this->assertMatchesRegularExpression("/queue_lambda = component(?:style \\{[^}]*\\}|[^}])*tmpStorage '4096 MB'/s", $vapor);
     }
 
     public function test_github_workflows_that_run_vapor_deploy_start_the_deployment(): void
@@ -162,7 +162,7 @@ final class VaporSourceTest extends TestCase
 
         $this->assertStringContainsString("github_actions = component 'GitHub Actions'", $vapor);
         $this->assertStringContainsString("workflows 'deploy.yml: push to staging · manual.yaml: manual run'", $vapor);
-        $this->assertStringContainsString("gen.vapor.github_actions -> gen.vapor.deployer 'runs vapor deploy'", $vapor);
+        $this->assertStringContainsString("gen.vapor.github_actions -[change]-> gen.vapor.deployer 'runs vapor deploy'", $vapor);
         $this->assertMatchesRegularExpression("/dynamic view gen_flow_vapor_deployment \\{\\s+title 'How it works \\/ Deployment on Vapor'\\s+gen.vapor.github_actions -> gen.vapor.deployer 'run vapor deploy'/", $vapor);
         $this->assertStringNotContainsString('tests.yml', $vapor);
         $this->assertStringNotContainsString('VAPOR_API_TOKEN', $vapor);
@@ -177,9 +177,9 @@ final class VaporSourceTest extends TestCase
         $vapor = $this->generated('vapor.c4');
 
         $this->assertStringContainsString("technology 'AWS Route 53'", $vapor);
-        $this->assertStringContainsString("gen.vapor.dns -> gen.vapor.api_gateway 'resolves the app domains to'", $vapor);
-        $this->assertStringContainsString("gen.vapor.dns -> gen.cloud.edge 'fails over to'", $vapor);
-        $this->assertStringNotContainsString('gen.vapor.api_gateway -> gen.cloud.edge', $vapor);
+        $this->assertStringContainsString("gen.vapor.dns -[request]-> gen.vapor.api_gateway 'resolves the app domains to'", $vapor);
+        $this->assertStringContainsString("gen.vapor.dns -[failover]-> gen.cloud.edge 'fails over to'", $vapor);
+        $this->assertDoesNotMatchRegularExpression('/gen\.vapor\.api_gateway -\[\w+\]-> gen\.cloud\.edge/', $vapor);
     }
 
     public function test_two_queues_with_the_same_id_stop_the_run_and_name_both(): void

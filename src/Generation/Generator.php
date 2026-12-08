@@ -17,6 +17,7 @@ use SanderMuller\Mercalli\Model\Flow;
 use SanderMuller\Mercalli\Model\FlowStep;
 use SanderMuller\Mercalli\Model\Id;
 use SanderMuller\Mercalli\Model\Origin;
+use SanderMuller\Mercalli\Model\RelationKind;
 use SanderMuller\Mercalli\Presets\FixSteps;
 use SanderMuller\Mercalli\Presets\HostingRole;
 use SanderMuller\Mercalli\Presets\Preset;
@@ -73,8 +74,8 @@ final readonly class Generator
         foreach ($builder->idsTagged(Element::SHARED_STORAGE_TAG) as $storage) {
             foreach (array_filter([$config->primary, $config->secondary]) as $preset) {
                 $builder
-                    ->relation($preset->computeId(), $storage, 'reads/writes files')
-                    ->relation($preset->workerId(), $storage, 'reads/writes files');
+                    ->relation($preset->computeId(), $storage, 'reads/writes files', RelationKind::Data)
+                    ->relation($preset->workerId(), $storage, 'reads/writes files', RelationKind::Data);
             }
         }
 
@@ -147,17 +148,17 @@ final readonly class Generator
         ), Origin::preset('mercalli'));
 
         foreach ($presets as $preset) {
-            $builder->relation(self::OPERATOR, $preset->databaseId(), 'runs manual queries and data fixes');
+            $builder->relation(self::OPERATOR, $preset->databaseId(), 'runs manual queries and data fixes', RelationKind::Change);
 
             if (! $builder->has(MigrationsSource::ID)) {
                 continue;
             }
 
-            $builder->relation(MigrationsSource::ID, $preset->databaseId(), 'changes the schema');
+            $builder->relation(MigrationsSource::ID, $preset->databaseId(), 'changes the schema', RelationKind::Change);
             $label = $preset->migrationRunLabel($builder);
 
             if ($label !== null) {
-                $builder->relation($preset->migrationRunnerId(), MigrationsSource::ID, $label);
+                $builder->relation($preset->migrationRunnerId(), MigrationsSource::ID, $label, RelationKind::Change);
             }
         }
     }
@@ -174,7 +175,7 @@ final readonly class Generator
         $builder
             ->tag($primary->entryId(), 'incident-failover')
             ->tag($secondary->entryId(), 'incident-failover')
-            ->relation($switch, $secondary->entryId(), 'fails over to')
+            ->relation($switch, $secondary->entryId(), 'fails over to', RelationKind::Failover)
             ->flow(new Flow('failover', $secondary->container(), 'Failover to the secondary hosting', [
                 new FlowStep($switch, $secondary->entryId(), 'switch traffic', 'Risk: DNS TTL delays the switch; sessions and cache are not shared between the platforms.'),
                 new FlowStep($secondary->entryId(), $secondary->computeId(), 'serve requests', 'Risk: the secondary must run the same release as the primary.'),

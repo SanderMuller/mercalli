@@ -38,8 +38,8 @@ final class IntegrationsSourceTest extends TestCase
         $this->assertSame(1, substr_count($integrations, '= system'));
         $this->assertStringContainsString("saml = system 'SAML'", $integrations);
         $this->assertStringContainsString("packages 'codegreencreative/laravel-samlidp'", $integrations);
-        $this->assertStringContainsString("gen.integrations.identity.saml -> gen.app.http.saml 'calls'", $integrations);
-        $this->assertStringContainsString("gen.app -> gen.integrations.identity.saml 'uses'", $this->generated('app.c4') . $integrations);
+        $this->assertStringContainsString("gen.integrations.identity.saml -[request]-> gen.app.http.saml 'calls'", $integrations);
+        $this->assertStringContainsString("gen.app -[request]-> gen.integrations.identity.saml 'uses'", $this->generated('app.c4') . $integrations);
         $this->assertStringNotContainsString('5.2.1', $integrations);
     }
 
@@ -51,7 +51,7 @@ final class IntegrationsSourceTest extends TestCase
 
         $this->command('mercalli:generate')->assertSuccessful();
 
-        $this->assertStringContainsString("gen.integrations.other.payments -> gen.app.http.packages.laravel_framework 'calls'", $this->generated('integrations.c4'));
+        $this->assertStringContainsString("gen.integrations.other.payments -[request]-> gen.app.http.packages.laravel_framework 'calls'", $this->generated('integrations.c4'));
     }
 
     public function test_an_invalid_composer_lock_stops_the_run_and_keeps_the_last_output(): void
@@ -113,9 +113,9 @@ final class IntegrationsSourceTest extends TestCase
         $integrations = $this->generated('integrations.c4');
 
         $this->assertStringContainsString("openid_connect = system 'OpenID Connect'", $integrations);
-        $this->assertStringContainsString("gen.integrations.identity.openid_connect -> gen.app.http.oidc 'calls'", $integrations);
+        $this->assertStringContainsString("gen.integrations.identity.openid_connect -[request]-> gen.app.http.oidc 'calls'", $integrations);
         $this->assertStringContainsString("lti = system 'LTI'", $integrations);
-        $this->assertStringContainsString("gen.integrations.learning.lti -> gen.app.http.launch 'calls'", $integrations);
+        $this->assertStringContainsString("gen.integrations.learning.lti -[request]-> gen.app.http.launch 'calls'", $integrations);
         $this->assertStringContainsString("xapi = system 'xAPI'", $integrations);
         $this->assertStringContainsString("namespaces 'App\\\\Services\\\\Xapi'", $integrations);
         $this->assertStringContainsString("assemblyai = system 'AssemblyAI'", $integrations);
@@ -161,7 +161,7 @@ final class IntegrationsSourceTest extends TestCase
         $integrations = $this->generated('integrations.c4');
 
         $this->assertStringContainsString("ai = container 'AI'", $integrations);
-        $this->assertMatchesRegularExpression("/openai = system 'OpenAI' \\{\\s+#incident-ai\\s+metadata \\{\\s+access '[^']+'\\s+aiSdkProviders 'Lab::OpenAI'\\s+configKeys 'services.openai'/", $integrations);
+        $this->assertMatchesRegularExpression("/openai = system 'OpenAI' \\{\\s+#incident-ai\\s+style \\{\\s+color external\\s+icon tech:openai\\s+\\}\\s+metadata \\{\\s+access '[^']+'\\s+aiSdkProviders 'Lab::OpenAI'\\s+configKeys 'services.openai'/", $integrations);
         $this->assertStringContainsString("mistral = system 'Mistral'", $integrations);
         $this->assertStringContainsString("openai_compatible_endpoint = system 'OpenAI-compatible endpoint'", $integrations);
         $this->assertStringNotContainsString('Gemini', $integrations);
@@ -177,7 +177,7 @@ final class IntegrationsSourceTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
         $integrations = $this->generated('integrations.c4');
 
-        $this->assertMatchesRegularExpression("/storage = container 'File storage' \\{\\s+azure_blob_storage = system 'Azure Blob Storage' \\{\\s+#incident-storage/", implode("\n", $this->snapshot()));
+        $this->assertMatchesRegularExpression("/storage = container 'File storage' \\{\\s+style \\{\\s+color external\\s+\\}\\s+azure_blob_storage = system 'Azure Blob Storage' \\{\\s+#incident-storage/", implode("\n", $this->snapshot()));
         $this->assertMatchesRegularExpression("/elevenlabs = system 'ElevenLabs' \\{\\s+#incident-ai/", $integrations);
         $this->assertStringContainsString("video = container 'Video platforms'", $integrations);
         $this->assertStringContainsString("jw_player = system 'JW Player'", $integrations);
@@ -192,10 +192,10 @@ final class IntegrationsSourceTest extends TestCase
         $all = implode("\n", $this->snapshot());
 
         $this->assertMatchesRegularExpression('/view gen of gen \\{\\s+title \'[^\']+\'\\s+include \\*\\s+include gen.storage.azure_blob_storage\\s/', $this->generated('gen.c4'));
-        $this->assertStringContainsString("gen.vapor.http_lambda -> gen.storage.azure_blob_storage 'reads/writes files'", $all);
-        $this->assertStringContainsString("gen.cloud.app_compute -> gen.storage.azure_blob_storage 'reads/writes files'", $all);
-        $this->assertStringContainsString("gen.vapor.queue_lambda -> gen.storage.azure_blob_storage 'reads/writes files'", $all);
-        $this->assertStringContainsString("gen.cloud.workers -> gen.storage.azure_blob_storage 'reads/writes files'", $all);
+        $this->assertStringContainsString("gen.vapor.http_lambda -[data]-> gen.storage.azure_blob_storage 'reads/writes files'", $all);
+        $this->assertStringContainsString("gen.cloud.app_compute -[data]-> gen.storage.azure_blob_storage 'reads/writes files'", $all);
+        $this->assertStringContainsString("gen.vapor.queue_lambda -[data]-> gen.storage.azure_blob_storage 'reads/writes files'", $all);
+        $this->assertStringContainsString("gen.cloud.workers -[data]-> gen.storage.azure_blob_storage 'reads/writes files'", $all);
     }
 
     public function test_configured_categories_win_over_the_built_in_ones(): void
@@ -207,8 +207,8 @@ final class IntegrationsSourceTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
         $integrations = $this->generated('integrations.c4');
 
-        $this->assertMatchesRegularExpression("/insurers = container 'Insurers' \\{\\s+asr_aov = system 'Asr Aov'.*movir = system 'Movir'/s", $integrations);
-        $this->assertStringContainsString("gen.app -> gen.integrations.billing.stripe 'uses'", $this->generated('app.c4') . $integrations);
+        $this->assertMatchesRegularExpression("/insurers = container 'Insurers' \\{\\s+style \\{\\s+color external\\s+\\}\\s+asr_aov = system 'Asr Aov'.*movir = system 'Movir'/s", $integrations);
+        $this->assertStringContainsString("gen.app -[request]-> gen.integrations.billing.stripe 'uses'", $this->generated('app.c4') . $integrations);
         $this->assertStringContainsString('gen.integrations.other.kuiper', $this->generated('app.c4') . $integrations);
         $this->assertStringNotContainsString('payments = container', $integrations);
     }

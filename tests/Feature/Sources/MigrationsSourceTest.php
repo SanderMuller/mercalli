@@ -30,8 +30,8 @@ final class MigrationsSourceTest extends TestCase
 
         $this->assertStringContainsString("migrations = component 'Database migrations' {", $this->generated('app.c4'));
         $this->assertStringContainsString("fix_migration '''", $this->generated('app.c4'));
-        $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.app.migrations 'runs when a deploy hook runs migrate'", $this->generated('vapor.c4'));
-        $this->assertStringContainsString("gen.app.migrations -> gen.vapor.database 'changes the schema'", $this->generated('app.c4'));
+        $this->assertStringContainsString("gen.vapor.cli_lambda -[change]-> gen.app.migrations 'runs when a deploy hook runs migrate'", $this->generated('vapor.c4'));
+        $this->assertStringContainsString("gen.app.migrations -[change]-> gen.vapor.database 'changes the schema'", $this->generated('app.c4'));
     }
 
     public function test_on_laravel_cloud_the_deployer_runs_them(): void
@@ -40,7 +40,7 @@ final class MigrationsSourceTest extends TestCase
 
         $this->command('mercalli:generate')->assertSuccessful();
 
-        $this->assertStringContainsString("gen.cloud.deployer -> gen.app.migrations 'runs when a deploy command runs migrate'", $this->generated('cloud.c4'));
+        $this->assertStringContainsString("gen.cloud.deployer -[change]-> gen.app.migrations 'runs when a deploy command runs migrate'", $this->generated('cloud.c4'));
     }
 
     public function test_the_vapor_deploy_hooks_show_whether_a_deploy_runs_them(): void
@@ -49,13 +49,13 @@ final class MigrationsSourceTest extends TestCase
         $this->project(['vapor.yml' => "name: shop\nenvironments:\n  production:\n    deploy: ['php artisan migrate --force']\n"]);
         $this->command('mercalli:generate')->assertSuccessful();
 
-        $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.app.migrations 'runs in the migrate deploy hook'", $this->generated('vapor.c4'));
+        $this->assertStringContainsString("gen.vapor.cli_lambda -[change]-> gen.app.migrations 'runs in the migrate deploy hook'", $this->generated('vapor.c4'));
 
         $this->project(['vapor.yml' => "name: shop\nenvironments:\n  production:\n    deploy: ['php artisan config:cache']\n"]);
         $this->command('mercalli:generate')->assertSuccessful();
 
         $this->assertStringNotContainsString('-> gen.app.migrations', $this->generated('vapor.c4'));
-        $this->assertStringContainsString("gen.app.migrations -> gen.vapor.database 'changes the schema'", $this->generated('app.c4'));
+        $this->assertStringContainsString("gen.app.migrations -[change]-> gen.vapor.database 'changes the schema'", $this->generated('app.c4'));
     }
 
     public function test_an_app_without_migrations_gets_no_element(): void
@@ -75,8 +75,9 @@ final class MigrationsSourceTest extends TestCase
         $operator = $this->generated('operator.c4');
 
         $this->assertStringContainsString("operator = actor 'People with database access' {", $operator);
-        $this->assertStringContainsString("gen.operator -> gen.vapor.database 'runs manual queries and data fixes'", $operator);
-        $this->assertStringContainsString("gen.operator -> gen.cloud.database 'runs manual queries and data fixes'", $operator);
+        $this->assertStringContainsString("summary 'Engineers who connect to a database directly: a SQL client, a tunnel or a console.'", $operator);
+        $this->assertStringContainsString("gen.operator -[change]-> gen.vapor.database 'runs manual queries and data fixes'", $operator);
+        $this->assertStringContainsString("gen.operator -[change]-> gen.cloud.database 'runs manual queries and data fixes'", $operator);
         $this->assertStringContainsString('SHOW FULL PROCESSLIST', $operator);
     }
 }

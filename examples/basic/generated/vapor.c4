@@ -2,10 +2,18 @@
 model {
   extend gen {
     vapor = container 'AWS via Vapor' {
+      style {
+        color indigo
+        icon tech:laravel
+      }
       technology 'Laravel Vapor'
       description 'Primary hosting.'
       api_gateway = component 'API Gateway' {
         #incident-failover #incident-timeout
+        style {
+          color indigo
+          icon tech:aws-api-gateway
+        }
         technology 'AWS API Gateway'
         description 'Receives HTTP requests and invokes the HTTP function.'
         metadata {
@@ -21,6 +29,10 @@ model {
       }
       assets = storage 'Asset bucket' {
         #incident-storage
+        style {
+          color indigo
+          icon tech:aws-s3
+        }
         technology 'AWS S3'
         description 'The public files of each release, which the deploy uploads and CloudFront serves.'
         metadata {
@@ -33,6 +45,10 @@ model {
       }
       cache = database 'Cache cluster' {
         #incident-cache
+        style {
+          color indigo
+          icon tech:aws-elasticache
+        }
         technology 'AWS ElastiCache'
         description 'The cache cluster that `cache:` in vapor.yml attaches. Present only in the environments that declare it.'
         metadata {
@@ -47,6 +63,10 @@ model {
       }
       cli_lambda = component 'CLI function' {
         #incident-compute #incident-deploy #incident-migration #incident-scheduler #incident-timeout
+        style {
+          color indigo
+          icon tech:aws-lambda
+        }
         technology 'AWS Lambda'
         description 'Runs artisan commands, the scheduler and deploy hooks.'
         metadata {
@@ -78,6 +98,10 @@ model {
       }
       cloudfront = component 'CloudFront' {
         #incident-storage
+        style {
+          color indigo
+          icon tech:aws-cloudfront
+        }
         technology 'AWS CloudFront'
         description 'Serves the release assets.'
         metadata {
@@ -91,6 +115,10 @@ model {
       }
       database = database 'Database' {
         #incident-database #incident-migration
+        style {
+          color indigo
+          icon tech:aws-rds
+        }
         technology 'AWS RDS'
         description 'Relational database of the app.'
         link https://eu-west-1.console.aws.amazon.com/rds/home?region=eu-west-1#databases: 'RDS console'
@@ -122,6 +150,10 @@ model {
       }
       deployer = component 'Vapor deployment' {
         #incident-deploy
+        style {
+          color indigo
+          icon tech:laravel
+        }
         technology 'Vapor CLI and Vapor'
         description 'Builds the release, uploads assets, runs deploy hooks and activates the release.'
         metadata {
@@ -138,6 +170,10 @@ model {
       }
       dns = component 'DNS zone' {
         #incident-failover
+        style {
+          color indigo
+          icon tech:aws-route53
+        }
         technology 'AWS Route 53'
         description 'The hosted zone that points the domains of vapor.yml at API Gateway and CloudFront, when Vapor manages the DNS.'
         metadata {
@@ -146,7 +182,12 @@ model {
       }
       dynamodb = database 'DynamoDB cache table' {
         #incident-cache
+        style {
+          color indigo
+          icon tech:aws-dynamodb
+        }
         technology 'AWS DynamoDB'
+        summary 'Vapor configures the dynamodb cache store on every environment.'
         description 'Vapor configures the dynamodb cache store on every environment. The default cache store decides whether the app and its locks use this table or the cache cluster.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
@@ -159,6 +200,10 @@ model {
       }
       http_lambda = component 'HTTP function' {
         #incident-compute #incident-timeout
+        style {
+          color indigo
+          icon tech:aws-lambda
+        }
         technology 'AWS Lambda'
         description 'Runs web and API requests.'
         metadata {
@@ -183,6 +228,10 @@ model {
       }
       queue_lambda = component 'Queue function' {
         #incident-compute #incident-queue #incident-timeout
+        style {
+          color indigo
+          icon tech:aws-lambda
+        }
         technology 'AWS Lambda'
         description 'Runs queued jobs that SQS delivers.'
         metadata {
@@ -211,7 +260,12 @@ model {
       }
       s3 = storage 'Storage bucket' {
         #incident-storage
+        style {
+          color indigo
+          icon tech:aws-s3
+        }
         technology 'AWS S3'
+        summary 'The bucket that `storage:` in vapor.yml names: uploads through Vapor.store() and the s3 disk.'
         description 'The bucket that `storage:` in vapor.yml names: uploads through Vapor.store() and the s3 disk. Present only in the environments that declare it.'
         metadata {
           access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
@@ -224,6 +278,10 @@ model {
       }
       scheduler = component 'Scheduler' {
         #incident-scheduler
+        style {
+          color indigo
+          icon tech:aws-eventbridge
+        }
         technology 'AWS EventBridge'
         description 'Invokes the CLI function every minute to run schedule:run.'
         metadata {
@@ -237,6 +295,10 @@ model {
       }
       sqs = queue 'SQS' {
         #incident-queue
+        style {
+          color indigo
+          icon tech:aws-sqs
+        }
         technology 'AWS SQS'
         description 'Queues the jobs that the app dispatches.'
         metadata {
@@ -249,6 +311,10 @@ model {
         }
         default = queue 'default' {
           #incident-queue
+          style {
+            color indigo
+            icon tech:aws-sqs
+          }
           technology 'AWS SQS'
           description 'SQS queue.'
           metadata {
@@ -257,6 +323,10 @@ model {
         }
         mail = queue 'mail' {
           #incident-queue
+          style {
+            color indigo
+            icon tech:aws-sqs
+          }
           technology 'AWS SQS'
           description 'SQS queue.'
           metadata {
@@ -267,32 +337,32 @@ model {
     }
   }
 
-  gen.vapor.api_gateway -> gen.vapor.http_lambda 'invokes'
-  gen.vapor.cli_lambda -> gen.app 'runs commands'
-  gen.vapor.cli_lambda -> gen.app.scheduler 'runs scheduled tasks'
-  gen.vapor.cli_lambda -> gen.vapor.database 'reads/writes, runs migrations'
-  gen.vapor.cli_lambda -> gen.vapor.sqs 'dispatches jobs'
-  gen.vapor.cloudfront -> gen.vapor.assets 'serves assets from'
-  gen.vapor.deployer -> gen.vapor.assets 'uploads assets'
-  gen.vapor.deployer -> gen.vapor.cli_lambda 'runs deploy hooks'
-  gen.vapor.deployer -> gen.vapor.http_lambda 'activates the release'
-  gen.vapor.dns -> gen.cloud.edge 'fails over to'
-  gen.vapor.dns -> gen.vapor.api_gateway 'resolves the app domains to'
-  gen.vapor.dns -> gen.vapor.cloudfront 'resolves the asset domain to'
-  gen.vapor.http_lambda -> gen.app.http 'runs HTTP requests'
-  gen.vapor.http_lambda -> gen.vapor.cache 'reads/writes'
-  gen.vapor.http_lambda -> gen.vapor.database 'reads/writes'
-  gen.vapor.http_lambda -> gen.vapor.dynamodb 'reads/writes'
-  gen.vapor.http_lambda -> gen.vapor.s3 'reads/writes files'
-  gen.vapor.http_lambda -> gen.vapor.sqs 'dispatches jobs'
-  gen.vapor.queue_lambda -> gen.app 'runs jobs'
-  gen.vapor.queue_lambda -> gen.vapor.cache 'reads/writes'
-  gen.vapor.queue_lambda -> gen.vapor.database 'reads/writes'
-  gen.vapor.queue_lambda -> gen.vapor.dynamodb 'reads/writes'
-  gen.vapor.queue_lambda -> gen.vapor.s3 'reads/writes files'
-  gen.vapor.queue_lambda -> gen.vapor.sqs 'releases jobs for retry'
-  gen.vapor.scheduler -> gen.vapor.cli_lambda 'runs schedule:run'
-  gen.vapor.sqs -> gen.vapor.queue_lambda 'delivers jobs'
+  gen.vapor.api_gateway -[request]-> gen.vapor.http_lambda 'invokes'
+  gen.vapor.cli_lambda -[request]-> gen.app 'runs commands'
+  gen.vapor.cli_lambda -[async]-> gen.app.scheduler 'runs scheduled tasks'
+  gen.vapor.cli_lambda -[data]-> gen.vapor.database 'reads/writes, runs migrations'
+  gen.vapor.cli_lambda -[async]-> gen.vapor.sqs 'dispatches jobs'
+  gen.vapor.cloudfront -[request]-> gen.vapor.assets 'serves assets from'
+  gen.vapor.deployer -[change]-> gen.vapor.assets 'uploads assets'
+  gen.vapor.deployer -[change]-> gen.vapor.cli_lambda 'runs deploy hooks'
+  gen.vapor.deployer -[change]-> gen.vapor.http_lambda 'activates the release'
+  gen.vapor.dns -[failover]-> gen.cloud.edge 'fails over to'
+  gen.vapor.dns -[request]-> gen.vapor.api_gateway 'resolves the app domains to'
+  gen.vapor.dns -[request]-> gen.vapor.cloudfront 'resolves the asset domain to'
+  gen.vapor.http_lambda -[request]-> gen.app.http 'runs HTTP requests'
+  gen.vapor.http_lambda -[data]-> gen.vapor.cache 'reads/writes'
+  gen.vapor.http_lambda -[data]-> gen.vapor.database 'reads/writes'
+  gen.vapor.http_lambda -[data]-> gen.vapor.dynamodb 'reads/writes'
+  gen.vapor.http_lambda -[data]-> gen.vapor.s3 'reads/writes files'
+  gen.vapor.http_lambda -[async]-> gen.vapor.sqs 'dispatches jobs'
+  gen.vapor.queue_lambda -[async]-> gen.app 'runs jobs'
+  gen.vapor.queue_lambda -[data]-> gen.vapor.cache 'reads/writes'
+  gen.vapor.queue_lambda -[data]-> gen.vapor.database 'reads/writes'
+  gen.vapor.queue_lambda -[data]-> gen.vapor.dynamodb 'reads/writes'
+  gen.vapor.queue_lambda -[data]-> gen.vapor.s3 'reads/writes files'
+  gen.vapor.queue_lambda -[async]-> gen.vapor.sqs 'releases jobs for retry'
+  gen.vapor.scheduler -[async]-> gen.vapor.cli_lambda 'runs schedule:run'
+  gen.vapor.sqs -[async]-> gen.vapor.queue_lambda 'delivers jobs'
 }
 
 deployment {
