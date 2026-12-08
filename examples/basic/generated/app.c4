@@ -2,6 +2,9 @@
 model {
   extend gen {
     app = container 'Laravel app' {
+      style {
+        icon tech:laravel
+      }
       technology 'Laravel'
       description 'The code of the app: entry points, jobs, commands and integrations.'
       disks = component 'Filesystem disks' {
@@ -21,6 +24,9 @@ model {
         }
         exports = storage 'exports' {
           #incident-storage
+          style {
+            icon tech:aws-s3
+          }
           technology 'S3'
           metadata {
             access 'The disk `exports` in `config/filesystems.php`. Its settings name the bucket, container or path; the credentials come from the environment settings of the app.'
@@ -73,9 +79,9 @@ model {
     }
   }
 
-  gen.app -> gen.integrations.identity.saml 'uses'
-  gen.app -> gen.integrations.learning.lti 'uses'
-  gen.app -> gen.integrations.payments.mollie 'uses'
+  gen.app -[request]-> gen.integrations.identity.saml 'uses'
+  gen.app -[request]-> gen.integrations.learning.lti 'uses'
+  gen.app -[request]-> gen.integrations.payments.mollie 'uses'
 }
 
 views {

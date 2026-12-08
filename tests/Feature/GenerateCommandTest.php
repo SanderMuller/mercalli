@@ -110,7 +110,7 @@ final class GenerateCommandTest extends TestCase
 
         $this->command('mercalli:generate')->assertSuccessful();
 
-        $this->assertStringContainsString("database = database 'production-aurora-8' {\n        #incident-database #incident-migration\n        technology 'Aurora MySQL'", $this->generated('vapor.c4'));
+        $this->assertStringContainsString("database = database 'production-aurora-8' {\n        #incident-database #incident-migration\n        style {\n          color indigo\n          icon tech:aws-aurora\n        }\n        technology 'Aurora MySQL'", $this->generated('vapor.c4'));
     }
 
     public function test_switching_the_primary_hosting_removes_the_old_preset_files(): void
@@ -134,7 +134,7 @@ final class GenerateCommandTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
 
         $this->assertStringContainsString('dynamic view gen_flow_cloud_failover {', $this->generated('cloud.c4'));
-        $this->assertStringContainsString("gen.vapor.dns -> gen.cloud.edge 'fails over to'", $this->generated('vapor.c4'));
+        $this->assertStringContainsString("gen.vapor.dns -[failover]-> gen.cloud.edge 'fails over to'", $this->generated('vapor.c4'));
         $this->assertStringContainsString('tag incident-failover', $this->generated('specification.c4'));
     }
 
@@ -149,20 +149,20 @@ final class GenerateCommandTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
         $models = $this->generated('vapor.c4') . $this->generated('cloud.c4');
 
-        $this->assertStringContainsString("gen.vapor.http_lambda -> gen.app.http 'runs HTTP requests'", $models);
-        $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.app.scheduler 'runs scheduled tasks'", $models);
-        $this->assertStringContainsString("gen.vapor.cli_lambda -> gen.app 'runs commands'", $models);
-        $this->assertStringContainsString("gen.cloud.app_compute -> gen.app.http 'runs HTTP requests'", $models);
-        $this->assertStringContainsString("gen.cloud.scheduler -> gen.app.scheduler 'runs scheduled tasks'", $models);
-        $this->assertStringContainsString("gen.cloud.deploy_trigger -> gen.cloud.deployer 'starts the deploy'", $models);
-        $this->assertStringNotContainsString("gen.vapor.http_lambda -> gen.app 'runs HTTP requests'", $models);
+        $this->assertStringContainsString("gen.vapor.http_lambda -[request]-> gen.app.http 'runs HTTP requests'", $models);
+        $this->assertStringContainsString("gen.vapor.cli_lambda -[async]-> gen.app.scheduler 'runs scheduled tasks'", $models);
+        $this->assertStringContainsString("gen.vapor.cli_lambda -[request]-> gen.app 'runs commands'", $models);
+        $this->assertStringContainsString("gen.cloud.app_compute -[request]-> gen.app.http 'runs HTTP requests'", $models);
+        $this->assertStringContainsString("gen.cloud.scheduler -[async]-> gen.app.scheduler 'runs scheduled tasks'", $models);
+        $this->assertStringContainsString("gen.cloud.deploy_trigger -[change]-> gen.cloud.deployer 'starts the deploy'", $models);
+        $this->assertStringNotContainsString("gen.vapor.http_lambda -[request]-> gen.app 'runs HTTP requests'", $models);
     }
 
     public function test_without_routes_the_compute_runs_the_app(): void
     {
         $this->command('mercalli:generate')->assertSuccessful();
 
-        $this->assertStringContainsString("gen.vapor.http_lambda -> gen.app 'runs HTTP requests'", $this->generated('vapor.c4'));
+        $this->assertStringContainsString("gen.vapor.http_lambda -[request]-> gen.app 'runs HTTP requests'", $this->generated('vapor.c4'));
     }
 
     public function test_an_unknown_source_key_fails_instead_of_switching_the_source_off(): void

@@ -8,6 +8,7 @@ use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Flow;
 use SanderMuller\Mercalli\Model\Id;
 use SanderMuller\Mercalli\Model\Relation;
+use SanderMuller\Mercalli\Model\RelationKind;
 
 /**
  * Writes the catalog into the model: one `incidentCategory` element per category, with the
@@ -57,7 +58,7 @@ final class IncidentElements
 
         foreach ($architecture->elements as $element) {
             if (in_array($category->tag(), $element->tags, true)) {
-                $relations[] = new Relation($categoryId, $element->id, 'can be caused by');
+                $relations[] = new Relation($categoryId, $element->id, 'can be caused by', RelationKind::Cause);
             }
         }
 

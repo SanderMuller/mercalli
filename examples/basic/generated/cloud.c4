@@ -2,10 +2,18 @@
 model {
   extend gen {
     cloud = container 'Laravel Cloud' {
+      style {
+        color indigo
+        icon tech:laravel
+      }
       technology 'Laravel Cloud'
       description 'Secondary hosting.'
       app_compute = component 'App compute' {
         #incident-compute #incident-timeout
+        style {
+          color indigo
+          icon tech:laravel
+        }
         technology 'Laravel Cloud app cluster'
         description 'Runs web and API requests.'
         metadata {
@@ -24,6 +32,10 @@ model {
       }
       bucket = storage 'Object storage' {
         #incident-storage
+        style {
+          color indigo
+          icon tech:laravel
+        }
         technology 'Laravel Cloud bucket'
         description 'Files of the app storage disks.'
         metadata {
@@ -36,6 +48,10 @@ model {
       }
       cache = database 'Cache' {
         #incident-cache
+        style {
+          color indigo
+          icon tech:laravel
+        }
         technology 'Laravel Cloud KV store'
         description 'Cache, locks and sessions.'
         metadata {
@@ -49,6 +65,10 @@ model {
       }
       database = database 'Database' {
         #incident-database #incident-migration
+        style {
+          color indigo
+          icon tech:laravel
+        }
         technology 'Laravel Cloud database'
         description 'Relational database of the app.'
         metadata {
@@ -70,7 +90,12 @@ model {
       }
       deploy_trigger = component 'Deploy trigger' {
         #incident-deploy
+        style {
+          color indigo
+          icon tech:laravel
+        }
         technology 'Laravel Cloud dashboard'
+        summary 'Starts a deploy: the Deploy button in the Cloud dashboard, a push to the deploy branch when push-to-deploy is on, or a…'
         description 'Starts a deploy: the Deploy button in the Cloud dashboard, a push to the deploy branch when push-to-deploy is on, or a cloud deploy command in CI.'
         metadata {
           access 'Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.'
@@ -82,6 +107,10 @@ model {
       }
       deployer = component 'Cloud deployment' {
         #incident-deploy #incident-migration
+        style {
+          color indigo
+          icon tech:laravel
+        }
         technology 'Laravel Cloud'
         description 'Builds the release, runs deploy commands and moves traffic to the new release.'
         metadata {
@@ -95,6 +124,10 @@ model {
       }
       edge = component 'Edge network' {
         #incident-failover #incident-timeout
+        style {
+          color indigo
+          icon tech:laravel
+        }
         technology 'Laravel Cloud edge'
         description 'Receives HTTP requests, terminates TLS and caches static responses.'
         metadata {
@@ -107,6 +140,9 @@ model {
       }
       queue = queue 'Queue' {
         #incident-queue
+        style {
+          color indigo
+        }
         technology 'Queue connection of the environment'
         description 'Queues the jobs that the app dispatches.'
         metadata {
@@ -119,6 +155,10 @@ model {
       }
       scheduler = component 'Scheduler' {
         #incident-scheduler
+        style {
+          color indigo
+          icon tech:laravel
+        }
         technology 'Laravel Cloud scheduler'
         description 'Runs schedule:run every minute on the app compute.'
         metadata {
@@ -132,6 +172,10 @@ model {
       }
       workers = component 'Queue workers' {
         #incident-compute #incident-queue #incident-timeout
+        style {
+          color indigo
+          icon tech:laravel
+        }
         technology 'Laravel Cloud worker processes'
         description 'Run queued jobs.'
         metadata {
@@ -158,21 +202,21 @@ model {
     }
   }
 
-  gen.cloud.app_compute -> gen.app.http 'runs HTTP requests'
-  gen.cloud.app_compute -> gen.cloud.bucket 'reads/writes files'
-  gen.cloud.app_compute -> gen.cloud.cache 'reads/writes'
-  gen.cloud.app_compute -> gen.cloud.database 'reads/writes'
-  gen.cloud.app_compute -> gen.cloud.queue 'dispatches jobs'
-  gen.cloud.deploy_trigger -> gen.cloud.deployer 'starts the deploy'
-  gen.cloud.deployer -> gen.cloud.app_compute 'moves traffic to the new release'
-  gen.cloud.deployer -> gen.cloud.database 'runs deploy commands such as migrate'
-  gen.cloud.edge -> gen.cloud.app_compute 'forwards requests'
-  gen.cloud.scheduler -> gen.app.scheduler 'runs scheduled tasks'
-  gen.cloud.scheduler -> gen.cloud.queue 'dispatches queued tasks'
-  gen.cloud.workers -> gen.app 'runs jobs'
-  gen.cloud.workers -> gen.cloud.cache 'read/write'
-  gen.cloud.workers -> gen.cloud.database 'read/write'
-  gen.cloud.workers -> gen.cloud.queue 'take jobs from'
+  gen.cloud.app_compute -[request]-> gen.app.http 'runs HTTP requests'
+  gen.cloud.app_compute -[data]-> gen.cloud.bucket 'reads/writes files'
+  gen.cloud.app_compute -[data]-> gen.cloud.cache 'reads/writes'
+  gen.cloud.app_compute -[data]-> gen.cloud.database 'reads/writes'
+  gen.cloud.app_compute -[async]-> gen.cloud.queue 'dispatches jobs'
+  gen.cloud.deploy_trigger -[change]-> gen.cloud.deployer 'starts the deploy'
+  gen.cloud.deployer -[change]-> gen.cloud.app_compute 'moves traffic to the new release'
+  gen.cloud.deployer -[change]-> gen.cloud.database 'runs deploy commands such as migrate'
+  gen.cloud.edge -[request]-> gen.cloud.app_compute 'forwards requests'
+  gen.cloud.scheduler -[async]-> gen.app.scheduler 'runs scheduled tasks'
+  gen.cloud.scheduler -[async]-> gen.cloud.queue 'dispatches queued tasks'
+  gen.cloud.workers -[async]-> gen.app 'runs jobs'
+  gen.cloud.workers -[data]-> gen.cloud.cache 'read/write'
+  gen.cloud.workers -[data]-> gen.cloud.database 'read/write'
+  gen.cloud.workers -[async]-> gen.cloud.queue 'take jobs from'
 }
 
 deployment {

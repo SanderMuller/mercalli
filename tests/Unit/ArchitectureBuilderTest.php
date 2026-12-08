@@ -9,6 +9,7 @@ use SanderMuller\Mercalli\Model\ArchitectureBuilder;
 use SanderMuller\Mercalli\Model\DeploymentEnvironment;
 use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Origin;
+use SanderMuller\Mercalli\Model\RelationKind;
 
 final class ArchitectureBuilderTest extends TestCase
 {
@@ -72,7 +73,7 @@ final class ArchitectureBuilderTest extends TestCase
 
     public function test_a_relation_to_an_unknown_element_is_rejected(): void
     {
-        $builder = $this->base()->relation('gen.app', 'gen.vapor.sqs', 'dispatches');
+        $builder = $this->base()->relation('gen.app', 'gen.vapor.sqs', 'dispatches', RelationKind::Async);
 
         $this->expectException(InvalidModel::class);
         $this->expectExceptionMessage("Unknown element 'gen.vapor.sqs'");

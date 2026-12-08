@@ -9,6 +9,7 @@ use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Flow;
 use SanderMuller\Mercalli\Model\FlowStep;
 use SanderMuller\Mercalli\Model\Origin;
+use SanderMuller\Mercalli\Model\RelationKind;
 use SanderMuller\Mercalli\Sources\Laravel\RouteGroup;
 use SanderMuller\Mercalli\Sources\Laravel\ScheduleSource;
 
@@ -111,21 +112,21 @@ final readonly class LaravelCloudPreset implements Preset
         }
 
         $builder
-            ->relation("{$id}.edge", "{$id}.app_compute", 'forwards requests')
-            ->relation("{$id}.app_compute", 'gen.app', 'runs HTTP requests')
-            ->relation("{$id}.workers", 'gen.app', 'runs jobs')
-            ->relation("{$id}.scheduler", 'gen.app', 'runs scheduled tasks')
-            ->relation("{$id}.app_compute", "{$id}.database", 'reads/writes')
-            ->relation("{$id}.app_compute", "{$id}.cache", 'reads/writes')
-            ->relation("{$id}.app_compute", "{$id}.bucket", 'reads/writes files')
-            ->relation("{$id}.app_compute", "{$id}.queue", 'dispatches jobs')
-            ->relation("{$id}.workers", "{$id}.queue", 'take jobs from')
-            ->relation("{$id}.workers", "{$id}.database", 'read/write')
-            ->relation("{$id}.workers", "{$id}.cache", 'read/write')
-            ->relation("{$id}.scheduler", "{$id}.queue", 'dispatches queued tasks')
-            ->relation("{$id}.deploy_trigger", "{$id}.deployer", 'starts the deploy')
-            ->relation("{$id}.deployer", "{$id}.database", 'runs deploy commands such as migrate')
-            ->relation("{$id}.deployer", "{$id}.app_compute", 'moves traffic to the new release');
+            ->relation("{$id}.edge", "{$id}.app_compute", 'forwards requests', RelationKind::Request)
+            ->relation("{$id}.app_compute", 'gen.app', 'runs HTTP requests', RelationKind::Request)
+            ->relation("{$id}.workers", 'gen.app', 'runs jobs', RelationKind::Async)
+            ->relation("{$id}.scheduler", 'gen.app', 'runs scheduled tasks', RelationKind::Async)
+            ->relation("{$id}.app_compute", "{$id}.database", 'reads/writes', RelationKind::Data)
+            ->relation("{$id}.app_compute", "{$id}.cache", 'reads/writes', RelationKind::Data)
+            ->relation("{$id}.app_compute", "{$id}.bucket", 'reads/writes files', RelationKind::Data)
+            ->relation("{$id}.app_compute", "{$id}.queue", 'dispatches jobs', RelationKind::Async)
+            ->relation("{$id}.workers", "{$id}.queue", 'take jobs from', RelationKind::Async)
+            ->relation("{$id}.workers", "{$id}.database", 'read/write', RelationKind::Data)
+            ->relation("{$id}.workers", "{$id}.cache", 'read/write', RelationKind::Data)
+            ->relation("{$id}.scheduler", "{$id}.queue", 'dispatches queued tasks', RelationKind::Async)
+            ->relation("{$id}.deploy_trigger", "{$id}.deployer", 'starts the deploy', RelationKind::Change)
+            ->relation("{$id}.deployer", "{$id}.database", 'runs deploy commands such as migrate', RelationKind::Change)
+            ->relation("{$id}.deployer", "{$id}.app_compute", 'moves traffic to the new release', RelationKind::Change);
 
         $builder
             ->platform('cloud', 'Laravel Cloud')

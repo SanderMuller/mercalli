@@ -3,6 +3,10 @@ model {
   extend gen {
     operator = actor 'People with database access' {
       #incident-database #incident-migration
+      style {
+        color green
+      }
+      summary 'Engineers who connect to a database directly: a SQL client, a tunnel or a console.'
       description 'Engineers who connect to a database directly: a SQL client, a tunnel or a console. A manual query, data fix or migration changes the data or the schema outside a deploy, with no review and often no record.'
       metadata {
         access 'There is no single place: ask the team who holds credentials for the database. The logs of the database show who ran what when they are on: the general or audit log on MySQL, the logs and Performance Insights in the AWS console on RDS.'
@@ -22,6 +26,6 @@ model {
     }
   }
 
-  gen.operator -> gen.cloud.database 'runs manual queries and data fixes'
-  gen.operator -> gen.vapor.database 'runs manual queries and data fixes'
+  gen.operator -[change]-> gen.cloud.database 'runs manual queries and data fixes'
+  gen.operator -[change]-> gen.vapor.database 'runs manual queries and data fixes'
 }

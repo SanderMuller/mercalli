@@ -74,9 +74,9 @@ final class ArchitectureBuilder
         return $this;
     }
 
-    public function relation(string $from, string $to, string $label): self
+    public function relation(string $from, string $to, string $label, RelationKind $kind): self
     {
-        $relation = new Relation($from, $to, $label);
+        $relation = new Relation($from, $to, $label, $kind);
         $this->relations[$relation->key()] = $relation;
 
         return $this;
@@ -110,13 +110,13 @@ final class ArchitectureBuilder
         return isset($this->elements[$id]);
     }
 
-    /** Points every relation from `$from` to `$to` at `$newTo` instead, with the same label. */
+    /** Points every relation from `$from` to `$to` at `$newTo` instead, with the same label and kind. */
     public function retarget(string $from, string $to, string $newTo): self
     {
         foreach ($this->relations as $key => $relation) {
             if ($relation->from === $from && $relation->to === $to) {
                 unset($this->relations[$key]);
-                $this->relation($from, $newTo, $relation->label);
+                $this->relation($from, $newTo, $relation->label, $relation->kind);
             }
         }
 

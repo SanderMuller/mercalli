@@ -14,6 +14,7 @@ use SanderMuller\Mercalli\Model\Flow;
 use SanderMuller\Mercalli\Model\FlowStep;
 use SanderMuller\Mercalli\Model\Id;
 use SanderMuller\Mercalli\Model\Origin;
+use SanderMuller\Mercalli\Model\RelationKind;
 use SanderMuller\Mercalli\Sources\AppNamespace;
 use SanderMuller\Mercalli\Sources\Source;
 
@@ -81,7 +82,7 @@ final readonly class VaporSource implements Source
         $list = implode(' · ', array_map(static fn (string $file, string $triggers): string => "{$file}: {$triggers}", array_keys($workflows), $workflows));
         $builder
             ->element(new Element("{$id}.github_actions", 'component', 'GitHub Actions', 'The workflows that run vapor deploy.', 'GitHub Actions', ['incident-deploy'], ['workflows' => $list]), Origin::source('vapor'))
-            ->relation("{$id}.github_actions", "{$id}.deployer", 'runs vapor deploy');
+            ->relation("{$id}.github_actions", "{$id}.deployer", 'runs vapor deploy', RelationKind::Change);
     }
 
     /**

@@ -8,6 +8,7 @@ final readonly class Relation
         public string $from,
         public string $to,
         public string $label,
+        public RelationKind $kind,
     ) {}
 
     public function key(): string
