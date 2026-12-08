@@ -56,7 +56,7 @@ final class VaporSourceTest extends TestCase
             ->assertSuccessful();
 
         $this->assertStringContainsString("sqs = queue 'SQS'", $this->generated('vapor.c4'));
-        $this->assertStringNotContainsString('metadata', $this->generated('vapor.c4'));
+        $this->assertStringNotContainsString("names '", $this->generated('vapor.c4'));
     }
 
     /**
@@ -126,7 +126,7 @@ final class VaporSourceTest extends TestCase
         $vapor = $this->generated('vapor.c4');
         $environments = explode('staging = environment', $vapor);
 
-        $this->assertStringContainsString("buckets 'production: app-uploads'", $vapor);
+        $this->assertStringContainsString("names 'production: app-uploads'", $vapor);
         $this->assertStringContainsString("gen.vapor.cloudfront -> gen.vapor.assets 'serves assets from'", $vapor);
         $this->assertStringContainsString("gen.vapor.deployer -> gen.vapor.assets 'upload the release assets'", $vapor);
         $this->assertStringContainsString('instanceOf gen.vapor.s3', $environments[0]);
@@ -229,10 +229,14 @@ final class VaporSourceTest extends TestCase
 
         $this->assertStringContainsString("production = environment 'production'", $vapor);
         $this->assertStringContainsString("staging = environment 'staging'", $vapor);
-        $this->assertStringContainsString("description 'SQS queue. Names per environment: production: production_default · staging: staging_default.'", $vapor);
+        $this->assertStringContainsString("names 'production: production_default · staging: staging_default'", $vapor);
+        $this->assertStringContainsString("names 'production: production_default, production-stats · staging: staging_default'", $vapor);
         $this->assertStringContainsString("memory 'production: 1024 MB · staging: 512 MB'", $vapor);
         $this->assertStringContainsString("cliTimeout '120 s'", $vapor);
         $this->assertStringContainsString("names 'production: production-aurora · staging: staging-db'", $vapor);
+        $this->assertStringContainsString("names 'production: vapor-sample-production · staging: vapor-sample-staging'", $vapor);
+        $this->assertStringContainsString("names 'production: vapor-sample-production-cli · staging: vapor-sample-staging-cli'", $vapor);
+        $this->assertStringContainsString("names 'production: vapor-sample-production-queue · staging: vapor-sample-staging-queue'", $vapor);
         $this->assertStringContainsString("enabledIn 'production: on · staging: off'", $vapor);
         $this->assertStringContainsString("firewall 'production: rate limit 1000, 1 bot-control rules'", $vapor);
         $this->assertStringContainsString("assetDomain 'assets.example.com'", $vapor);

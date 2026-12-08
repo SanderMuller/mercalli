@@ -56,7 +56,7 @@ try {
 
   // Step 3: tag → affected elements and views
   const tagged = await call('query-by-tags', { anyOf: ['incident-migration'] });
-  assert.deepEqual(tagged.results.map((r) => r.id).sort(), ['gen.cloud.database', 'gen.cloud.deployer', 'gen.vapor.cli_lambda', 'gen.vapor.database']);
+  assert.deepEqual(tagged.results.map((r) => r.id).sort(), ['gen.cloud.database', 'gen.cloud.deployer', 'gen.operator', 'gen.vapor.cli_lambda', 'gen.vapor.database']);
   const views = new Set(tagged.results.flatMap((r) => r.includedInViews.map((v) => v.id)));
   for (const view of ['gen_incident_migration_vapor', 'gen_incident_migration_cloud', 'gen_flow_vapor_deployment']) {
     assert.ok(views.has(view), `view ${view} missing`);

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · Architecture map</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fff; --text: #18181b; --muted: #52525b; --faint: #71717a;
+    --line: rgb(9 9 11 / 0.1); --well: #fafafa; --code: #f4f4f5;
+    --accent: #b45309; --accent-strong: #92400e; --accent-soft: #fffbeb; --accent-line: #fcd34d;
+    --link: #1d4ed8; --focus: #2563eb; --on-accent: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09090b; --text: #f4f4f5; --muted: #a1a1aa; --faint: #a1a1aa;
+      --line: rgb(255 255 255 / 0.1); --well: #18181b; --code: #27272a;
+      --accent: #fbbf24; --accent-strong: #fcd34d; --accent-soft: rgb(251 191 36 / 0.08); --accent-line: rgb(251 191 36 / 0.35);
+      --link: #93c5fd; --focus: #60a5fa; --on-accent: #18181b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 64rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+  .eyebrow { font-size: 0.875rem; font-weight: 500; color: var(--muted); margin: 0; }
+  h1 { font-size: 2.25rem; font-weight: 600; letter-spacing: -0.025em; margin: 0.25rem 0 0; text-wrap: balance; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin: 0; text-wrap: balance; }
+  h3 { font-size: 0.875rem; font-weight: 600; color: var(--muted); margin: 0 0 0.5rem; }
+  p { margin: 0; text-wrap: pretty; }
+  a { color: var(--link); text-underline-offset: 2px; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  code { font: 0.875em/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .lead { color: var(--muted); margin-top: 0.75rem; max-width: 60ch; }
+
+  .choices { display: grid; gap: 1.25rem; margin-top: 2.5rem; grid-template-columns: 1fr 1fr; }
+  .choice { border: 1px solid var(--line); border-radius: 1rem; padding: 1.5rem; display: grid; gap: 1rem; align-content: start; }
+  .choice > p { color: var(--muted); }
+  .incident { grid-column: 1 / -1; background: var(--accent-soft); border-color: var(--accent-line); }
+  .incident h2 { font-size: 1.5rem; }
+  @media (max-width: 48rem) { .choices { grid-template-columns: 1fr; } }
+
+  form { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  label { flex-basis: 100%; font-weight: 500; }
+  input[type="search"] {
+    flex: 1 1 20rem; min-width: 0; padding: 0.75rem 1rem; font: inherit; color: inherit;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 0.75rem;
+  }
+  input[type="search"]:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
+  button { font: inherit; font-weight: 600; padding: 0.75rem 1.25rem; border: 0; border-radius: 0.75rem; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+  button:hover { background: var(--accent-strong); }
+
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chips a { display: inline-block; padding: 0.25rem 0.75rem; border: 1px solid var(--accent-line); border-radius: 999px; color: var(--text); text-decoration: none; font-size: 0.9375rem; background: var(--bg); }
+  .chips a:hover { border-color: var(--accent); }
+
+  .views { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+  .views .none { color: var(--faint); }
+  .group + .group { margin-top: 0.5rem; }
+
+  pre { margin: 0; padding: 0.75rem 1rem; background: var(--code); border-radius: 0.5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ai dl { margin: 0; display: grid; gap: 1rem; }
+  .ai dt { font-weight: 500; }
+  .ai dd { margin: 0.375rem 0 0; display: grid; gap: 0.5rem; }
+  .ai dd p { color: var(--muted); font-size: 0.9375rem; }
+
+  footer { margin-top: 3rem; color: var(--faint); font-size: 0.875rem; }
+  @media (max-width: 40rem) { main { padding-top: 1.5rem; } h1 { font-size: 1.75rem; } .choice { padding: 1.25rem; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">{{title}} · Architecture map</p>
+    <h1>What do you need?</h1>
+    <p class="lead">Find the cause of an incident, learn how the system fits together, or let an AI assistant do the triage. Everything here works offline.</p>
+  </header>
+
+  <div class="choices">
+    <section aria-labelledby="incident-title" class="choice incident">
+      <h2 id="incident-title">Something is broken</h2>
+      <p>Describe what you see or paste the error. The guide ranks the likely causes and shows, per part, how to get access and the steps to fix it.</p>
+      <form action="{{guide}}" id="incident-form">
+        <label for="symptom">What is broken</label>
+        <input autocomplete="off" id="symptom" name="q" placeholder="For example: 504 on the player, or a resource name such as a database or queue" type="search">
+        <button type="submit">Find the cause</button>
+      </form>
+      <div>
+        <h3>Or pick the kind of problem</h3>
+        <ul class="chips">{{categories}}</ul>
+      </div>
+    </section>
+
+    <section aria-labelledby="map-title" class="choice">
+      <h2 id="map-title">How the system works</h2>
+      <p>The map of the system: zoom in from the whole system to each part.</p>
+      <div class="group">
+        <h3>Overview</h3>
+        <ul class="views">{{overview}}</ul>
+      </div>
+      <div class="group">
+        <h3>Areas</h3>
+        <ul class="views">{{areas}}</ul>
+      </div>
+      <div class="group">
+        <h3>How a request, job or deploy runs</h3>
+        <ul class="views">{{flows}}</ul>
+      </div>
+      <div class="group">
+        <h3>Hosting</h3>
+        <ul class="views">{{deployment}}</ul>
+      </div>
+    </section>
+
+    <section aria-labelledby="ai-title" class="choice ai">
+      <h2 id="ai-title">With an AI assistant</h2>
+      <p>The same ranking, with access and fix steps, as a command and as an MCP tool. Run these in the project of the app.</p>
+      <dl>
+        <div>
+          <dt>Triage from the terminal</dt>
+          <dd><pre><code>php artisan mercalli:triage "what is broken"</code></pre><p>Add <code>--json</code> for the full data.</p></dd>
+        </div>
+        <div>
+          <dt>Connect an AI assistant</dt>
+          <dd><pre><code>{{mcp}}</code></pre><p>This registers the <code>triage</code> MCP tool and the LikeC4 MCP server. Then ask the assistant what is broken.</p></dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+
+  <footer>
+    <p>Generated by mercalli. The map, the incident guide and this page are plain files next to each other.</p>
+  </footer>
+</main>
+<script>
+  // The guide reads the text from the address after #, so it also survives a reload there.
+  document.getElementById('incident-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = document.getElementById('symptom').value.trim();
+    location.href = text ? `{{guide}}#q=${encodeURIComponent(text)}` : '{{guide}}';
+  });
+</script>
+</body>
+</html>

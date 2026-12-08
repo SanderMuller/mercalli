@@ -6,16 +6,22 @@ model {
       identity = container 'Identity and SSO' {
         saml = system 'SAML' {
           metadata {
+            access 'The dashboard or admin of SAML: its status page, logs, usage and keys. Ask the owner of the SAML account for access.'
             packages 'codegreencreative/laravel-samlidp'
           }
         }
       }
       learning = container 'Learning standards' {
-        lti = system 'LTI'
+        lti = system 'LTI' {
+          metadata {
+            access 'The dashboard or admin of LTI: its status page, logs, usage and keys. Ask the owner of the LTI account for access.'
+          }
+        }
       }
       payments = container 'Payments' {
         mollie = system 'Mollie' {
           metadata {
+            access 'The dashboard or admin of Mollie: its status page, logs, usage and keys. Ask the owner of the Mollie account for access. The app reads its settings from the config: `services.mollie`.'
             configKeys 'services.mollie'
             packages 'mollie/laravel-mollie'
           }
@@ -32,17 +38,21 @@ views {
   view gen_integrations of gen.integrations {
     title 'Areas / Integrations'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
   view gen_integrations_identity of gen.integrations.identity {
     title 'Details / Integrations / Identity and SSO'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
   view gen_integrations_learning of gen.integrations.learning {
     title 'Details / Integrations / Learning standards'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
   view gen_integrations_payments of gen.integrations.payments {
     title 'Details / Integrations / Payments'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
 }

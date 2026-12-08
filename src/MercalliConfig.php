@@ -7,6 +7,7 @@ use SanderMuller\Mercalli\Exceptions\InvalidConfig;
 use SanderMuller\Mercalli\Presets\LaravelCloudPreset;
 use SanderMuller\Mercalli\Presets\Preset;
 use SanderMuller\Mercalli\Presets\VaporPreset;
+use SanderMuller\Mercalli\Viewer\StartPage;
 
 final readonly class MercalliConfig
 {
@@ -29,6 +30,7 @@ final readonly class MercalliConfig
         public string $likec4Version,
         public ?string $likec4Binary,
         public string $buildPath,
+        public ?string $viewerUrl = null,
     ) {}
 
     public static function fromRepository(Repository $config): self
@@ -56,7 +58,36 @@ final readonly class MercalliConfig
             self::string($config, 'mercalli.likec4.version'),
             is_string($binary) && $binary !== '' ? $binary : null,
             self::string($config, 'mercalli.build_path'),
+            self::viewerUrl($config->get('mercalli.viewer_url')),
         );
+    }
+
+    private static function viewerUrl(mixed $url): ?string
+    {
+        if ($url === null || $url === '') {
+            return null;
+        }
+
+        if (! is_string($url) || preg_match('#^https?://[^\s/]+(/\S*)?$#', $url) !== 1) {
+            throw new InvalidConfig('mercalli.viewer_url must be an http or https URL, or null.');
+        }
+
+        return rtrim($url, '/');
+    }
+
+    /**
+     * The address that view links start with: the configured viewer, else the local build of
+     * mercalli:build when it exists, so a link opens without setup. Empty when neither exists.
+     */
+    public function mapUrl(): string
+    {
+        if ($this->viewerUrl !== null) {
+            return $this->viewerUrl;
+        }
+
+        $map = realpath(rtrim($this->buildPath, '/') . '/' . StartPage::MAP);
+
+        return $map === false ? '' : 'file://' . implode('/', array_map(rawurlencode(...), explode('/', $map))) . '#';
     }
 
     public function generatedPath(): string

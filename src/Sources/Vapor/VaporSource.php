@@ -19,7 +19,7 @@ use SanderMuller\Mercalli\Sources\Source;
 
 final readonly class VaporSource implements Source
 {
-    private const string ID = 'gen.vapor';
+    public const string ID = 'gen.vapor';
 
     public function __construct(
         private Application $app,
@@ -61,6 +61,7 @@ final readonly class VaporSource implements Source
         $environments = $manifest->environments;
         $this->queues($builder, $environments);
         $this->limits($builder, $environments, $manifest->assetDomain);
+        $this->functionNames($builder, $environments, $manifest->project);
         $this->deployments($builder, $environments);
         $workflows = DeployWorkflows::in($this->app->basePath());
         $this->deployWorkflows($builder, $workflows);
@@ -103,7 +104,7 @@ final readonly class VaporSource implements Source
             $name = (string) $name;
             $id = Id::child(self::ID . '.sqs', $name);
             $names = implode(' · ', array_map(static fn (string $environment, string $queue): string => "{$environment}: {$queue}", array_keys($perEnvironment), $perEnvironment));
-            $builder->element(new Element($id, 'queue', $name, "SQS queue. Names per environment: {$names}.", 'AWS SQS', ['incident-queue']), Origin::source('vapor'));
+            $builder->element(new Element($id, 'queue', $name, 'SQS queue.', 'AWS SQS', ['incident-queue'], ['names' => $names]), Origin::source('vapor'));
 
             if (isset($families[$name])) {
                 $builder->metadata($id, 'jobFamilies', implode(', ', $families[$name]));
@@ -124,7 +125,8 @@ final readonly class VaporSource implements Source
             "{$id}.api_gateway" => ['domains' => static fn (VaporEnvironment $environment): ?string => $environment->domains === [] ? null : implode(', ', $environment->domains), 'firewall' => static fn (VaporEnvironment $environment): ?string => $environment->firewall],
             "{$id}.database" => ['names' => static fn (VaporEnvironment $environment): ?string => $environment->database],
             "{$id}.cache" => ['names' => static fn (VaporEnvironment $environment): ?string => $environment->cache],
-            "{$id}.s3" => ['buckets' => static fn (VaporEnvironment $environment): ?string => $environment->storage],
+            "{$id}.s3" => ['names' => static fn (VaporEnvironment $environment): ?string => $environment->storage],
+            "{$id}.sqs" => ['names' => static fn (VaporEnvironment $environment): ?string => $environment->queues === [] ? null : implode(', ', $environment->queues)],
             "{$id}.scheduler" => ['enabledIn' => static fn (VaporEnvironment $environment): string => $environment->hasScheduler ? 'on' : 'off'],
             "{$id}.deployer" => [
                 'buildSteps' => static fn (VaporEnvironment $environment): ?string => $environment->buildSteps === [] ? null : implode(', ', $environment->buildSteps),
@@ -144,6 +146,27 @@ final readonly class VaporSource implements Source
 
         if ($assetDomain !== null) {
             $builder->metadata("{$id}.cloudfront", 'assetDomain', $assetDomain);
+        }
+    }
+
+    /**
+     * Vapor names the HTTP function `vapor-<project>-<environment>`, and the CLI and Queue functions
+     * the same with `-cli` and `-queue`; the CloudWatch log group is `/aws/lambda/` plus that name.
+     *
+     * @param  list<VaporEnvironment>  $environments
+     */
+    private function functionNames(ArchitectureBuilder $builder, array $environments, ?string $project): void
+    {
+        if ($project === null) {
+            return;
+        }
+
+        foreach ([self::ID . '.http_lambda' => '', self::ID . '.cli_lambda' => '-cli', self::ID . '.queue_lambda' => '-queue'] as $elementId => $suffix) {
+            $names = $this->perEnvironment($environments, static fn (VaporEnvironment $environment): string => "vapor-{$project}-{$environment->name}{$suffix}");
+
+            if ($names !== null) {
+                $builder->metadata($elementId, 'names', $names);
+            }
         }
     }
 

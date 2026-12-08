@@ -21,15 +21,15 @@ final class DefaultCatalog
             new IncidentCategory(
                 'database',
                 'Database',
-                'SQLSTATE errors, too many connections, lock wait timeout exceeded, deadlock found, slow queries, requests that wait on the database.',
-                'Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes.',
+                'SQLSTATE errors, too many connections, lock wait timeout exceeded, deadlock found, slow queries, requests that wait on the database, data changed overnight or without a deploy by a manual query or data fix.',
+                'Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes; manual queries or data fixes in the incident window.',
                 'Sentry issues with SQLSTATE; database monitoring in the hosting dashboard; application logs.',
                 ['http_request', 'queue_job'],
             ),
             new IncidentCategory(
                 'migration',
                 'Migration',
-                'Deploy fails or hangs in the migrate hook, lock wait timeout exceeded during deploy, metadata lock on a table, duplicate column name on a retried migration.',
+                'Deploy fails or hangs in the migrate hook, lock wait timeout exceeded during deploy, metadata lock on a table, duplicate column name on a retried migration, schema differs from the migrations, a migration ran by hand outside a deploy.',
                 'Deploy hook output; running DDL and metadata locks in the database process list; state of the migrations table.',
                 'Deployment log of the hosting platform; database process list; Sentry issues in the deploy window.',
                 ['deployment'],
@@ -61,7 +61,7 @@ final class DefaultCatalog
             new IncidentCategory(
                 'scheduler',
                 'Scheduler',
-                'Scheduled task did not run, ran twice or overlapped, schedule:run fails or times out.',
+                'Scheduled task did not run, ran twice or overlapped, schedule:run fails or times out, data changed overnight by a nightly task.',
                 'schedule:list; overlap and single-server settings of the task; CLI timeout; scheduler logs.',
                 'CLI function or scheduler logs; Sentry issues of commands.',
                 ['scheduler'],
@@ -85,7 +85,7 @@ final class DefaultCatalog
             new IncidentCategory(
                 'timeout',
                 'Timeout',
-                'Gateway timeout, 504, task timed out, maximum execution time exceeded, request or job stops halfway.',
+                'Gateway timeout, 504, task timed out, maximum execution time exceeded, request or job stops halfway, page or spinner keeps loading.',
                 'Timeout settings per entry point (HTTP, queue, CLI); slow queries or outbound calls in the trace.',
                 'Sentry performance traces; function or instance logs; hosting dashboard.',
                 ['http_request', 'queue_job', 'scheduler'],

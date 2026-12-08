@@ -22,10 +22,21 @@ hosting dashboards do. Say which facts come from the map and which you observed.
 
 ## Step 0 — Triage tool first
 
-Pass the full symptom or error text to the triage tool. It needs no key words. Each match gives the
-category, the symptoms it matched, the checks, where to look, the parts and the viewer paths of the
-highlight views and flows. Continue with Step 4 for the matches, and use Steps 1–3 only to read more
-detail (the metadata of a part, the step notes of a flow) or when the triage tool is not available.
+Pass the full symptom or error text to the triage tool, with any resource name that you know (a Lambda function, database, queue, bucket or domain from the alert or the log). It needs no key words: common words such as `db`, `redis`, `cron` or `stuck` count as the catalog words, and a resource name points straight at its part. Each match gives the
+category, its `score`, the symptoms it `matched`, the `checks`, `whereToLook`, the known `risks` of its
+flows, the `views` and `flows`, and up to eight `parts` (`moreParts` counts the rest). Each part has:
+
+- `id` — the element ID, for `read-element` on the LikeC4 MCP server;
+- `names` — the resource name per environment, for example `production: production-aurora-8`;
+- `access` and `note` — what the team wrote in notes.yml: how to get in, and what to know;
+- `facts` — the generated limits, such as `timeout`, `memory`, `queues` and `domains`;
+- `links` — runbooks and dashboards from notes.yml;
+- `steps` — how to fix this kind of incident in this part (the app's own steps from notes.yml first,
+  then the general steps of the hosting preset), or null.
+
+The parts come in order: the part that the text names (through its title, description, facts or a
+caller such as the domains of API Gateway) first, the secondary hosting last. Continue with Step 4,
+and use Steps 1–3 only to read more detail or when the triage tool is not available.
 
 ## Rules for the LikeC4 MCP server
 
@@ -70,9 +81,13 @@ Give the user, per matching category:
 1. the category and why it matches the symptom;
 2. the first checks, in order;
 3. where to look;
-4. the affected elements, with the limits that matter for this symptom;
+4. the affected elements, with the resource name of the environment, the limits that matter for this
+   symptom, how to get access (quote `access`; when it is empty, say that notes.yml has no access
+   notes for the part), and their fix steps;
 5. the highlight view to open in the viewer (`php artisan mercalli:build`, or the committed build).
-   Colleagues without an agent start at the **Start here** view and open **Something is broken?**.
+   With `mercalli.viewer_url` set, the triage tool returns full links.
+   Colleagues without an agent open `index.html` of the build (the start page) or `incident.html`: it ranks the same way
+   and shows the same parts and steps. In the viewer they start at **Start here**.
 
 Then follow the checks with the tools you have (logs, Sentry, the hosting dashboard), and report what
 you observed separately from what the map says.

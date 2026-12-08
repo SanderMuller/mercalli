@@ -8,6 +8,7 @@ use SanderMuller\Mercalli\Exceptions\MercalliException;
 use SanderMuller\Mercalli\Exceptions\SourceFailed;
 use SanderMuller\Mercalli\Incidents\IncidentCatalog;
 use SanderMuller\Mercalli\Incidents\IncidentElements;
+use SanderMuller\Mercalli\Incidents\PartAccess;
 use SanderMuller\Mercalli\MercalliConfig;
 use SanderMuller\Mercalli\Model\Architecture;
 use SanderMuller\Mercalli\Model\ArchitectureBuilder;
@@ -16,14 +17,18 @@ use SanderMuller\Mercalli\Model\Flow;
 use SanderMuller\Mercalli\Model\FlowStep;
 use SanderMuller\Mercalli\Model\Id;
 use SanderMuller\Mercalli\Model\Origin;
+use SanderMuller\Mercalli\Presets\FixSteps;
 use SanderMuller\Mercalli\Presets\HostingRole;
 use SanderMuller\Mercalli\Presets\Preset;
+use SanderMuller\Mercalli\Sources\Laravel\MigrationsSource;
 use SanderMuller\Mercalli\Sources\SourceRegistry;
 use Throwable;
 
 /** Builds the whole generated model in memory. Nothing here writes a file. */
 final readonly class Generator
 {
+    public const string OPERATOR = Id::ROOT . '.operator';
+
     public function __construct(
         private SourceRegistry $sources,
         private C4Emitter $emitter,
@@ -33,7 +38,7 @@ final readonly class Generator
     {
         [$architecture, $absent] = $this->build($config);
 
-        return new GenerationResult($this->emitter->emit($architecture), $absent);
+        return new GenerationResult($this->emitter->emit($architecture), $absent, $architecture);
     }
 
     /** The model as `generate` writes it, without the hand-written files. */
@@ -63,6 +68,8 @@ final readonly class Generator
         $config->primary?->linkEntryPoints($builder);
         $config->secondary?->linkEntryPoints($builder);
 
+        $this->linkDatabases($builder, array_values(array_filter([$config->primary, $config->secondary])));
+
         foreach ($builder->idsTagged(Element::SHARED_STORAGE_TAG) as $storage) {
             foreach (array_filter([$config->primary, $config->secondary]) as $preset) {
                 $builder
@@ -71,7 +78,9 @@ final readonly class Generator
             }
         }
 
-        return [IncidentElements::addTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null))), $absent];
+        $architecture = PartAccess::addTo(IncidentElements::addTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null))), $config->primary);
+
+        return [Notes::fromFile(rtrim($config->path, '/') . '/' . Notes::FILE)->applyTo($architecture), $absent];
     }
 
     /**
@@ -111,6 +120,38 @@ final readonly class Generator
 
         if ($unknown !== []) {
             throw new InvalidConfig("Unknown key '" . implode("', '", $unknown) . "' in mercalli.sources. Known: " . implode(', ', $known) . '.');
+        }
+    }
+
+    /**
+     * The two ways into a database besides the app: the migrations that a deploy runs, and the
+     * people who run queries by hand. Both change the database without a request in the logs.
+     *
+     * @param  list<Preset>  $presets
+     */
+    private function linkDatabases(ArchitectureBuilder $builder, array $presets): void
+    {
+        if ($presets === []) {
+            return;
+        }
+
+        $builder->element(new Element(
+            self::OPERATOR,
+            'actor',
+            'People with database access',
+            'Engineers who connect to a database directly: a SQL client, a tunnel or a console. A manual query, data fix or migration changes the data or the schema outside a deploy, with no review and often no record.',
+            tags: ['incident-database', 'incident-migration'],
+            fixes: FixSteps::manualDatabaseAccess(),
+        ), Origin::preset('mercalli'));
+
+        foreach ($presets as $preset) {
+            $builder->relation(self::OPERATOR, $preset->databaseId(), 'runs manual queries and data fixes');
+
+            if ($builder->has(MigrationsSource::ID)) {
+                $builder
+                    ->relation($preset->migrationRunnerId(), MigrationsSource::ID, 'runs on deploy')
+                    ->relation(MigrationsSource::ID, $preset->databaseId(), 'changes the schema');
+            }
         }
     }
 

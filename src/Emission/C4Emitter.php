@@ -3,9 +3,6 @@
 namespace SanderMuller\Mercalli\Emission;
 
 use SanderMuller\Mercalli\Exceptions\InvalidModel;
-use SanderMuller\Mercalli\Incidents\HighlightView;
-use SanderMuller\Mercalli\Incidents\HighlightViews;
-use SanderMuller\Mercalli\Incidents\IncidentCategory;
 use SanderMuller\Mercalli\Incidents\IncidentElements;
 use SanderMuller\Mercalli\Model\Architecture;
 use SanderMuller\Mercalli\Model\DeploymentEnvironment;
@@ -33,6 +30,9 @@ final class C4Emitter
         'storage' => 'shape bucket',
         'incidentCategory' => 'shape document; color amber',
     ];
+
+    /** The incident categories relate to the parts that cause them: those edges belong in the picker only. */
+    private const string INCIDENT_EXCLUDE = IncidentElements::CONTAINER . ', ' . IncidentElements::CONTAINER . '.*';
 
     private const array DEPLOYMENT_NODE_KINDS = ['hosting', 'platform', 'environment'];
 
@@ -117,7 +117,7 @@ final class C4Emitter
         $out->blank()->open('views');
         $shared = array_keys(array_filter($architecture->elements, static fn (Element $element): bool => in_array(Element::SHARED_STORAGE_TAG, $element->tags, true)));
         $this->startView($out, $architecture, $shared);
-        $this->scopedView($out, $architecture, $root, isset($architecture->elements[IncidentElements::CONTAINER]) ? IncidentElements::CONTAINER : null, $shared);
+        $this->scopedView($out, $architecture, $root, isset($architecture->elements[IncidentElements::CONTAINER]) ? self::INCIDENT_EXCLUDE : null, $shared);
         $out->close();
 
         return $this->file($out);
@@ -154,14 +154,14 @@ final class C4Emitter
         }
 
         if ($container->id === IncidentElements::CONTAINER) {
-            $this->highlightViews($out, $architecture);
+            new IncidentViews($this->registerView(...))->emit($out, $architecture);
         }
 
         if ($environments !== []) {
             $id = Id::ROOT . ".{$name}";
             $this->registerView(Id::view(Id::ROOT . ".deployment.{$name}"));
             $out->open('deployment view ' . Id::view(Id::ROOT . ".deployment.{$name}"))
-                ->line('title ' . $this->title(['Areas', "Deployment: {$architecture->platforms[$name]}"]))
+                ->line('title ' . Dsl::title(['Areas', "Deployment: {$architecture->platforms[$name]}"]))
                 ->line("include {$id}, {$id}.*, {$id}.**")
                 ->close();
         }
@@ -174,9 +174,9 @@ final class C4Emitter
     private function element(Lines $out, Element $element, ?Architecture $architecture = null): void
     {
         $children = $architecture?->children($element->id) ?? [];
-        $head = "{$element->name()} = {$element->kind} {$this->string($element->title)}";
+        $head = "{$element->name()} = {$element->kind} " . Dsl::string($element->title);
         $hasBody = $element->tags !== [] || $element->technology !== null || $element->description !== null
-            || $element->metadata !== [] || $children !== [];
+            || $element->metadata !== [] || $element->fixes !== [] || $element->links !== [] || $children !== [];
 
         if (! $hasBody) {
             $out->line($head);
@@ -191,18 +191,22 @@ final class C4Emitter
         }
 
         if ($element->technology !== null) {
-            $out->line('technology ' . $this->string($element->technology));
+            $out->line('technology ' . Dsl::string($element->technology));
         }
 
         if ($element->summary !== null) {
-            $out->line('summary ' . $this->string($element->summary));
+            $out->line('summary ' . Dsl::string($element->summary));
         }
 
         if ($element->description !== null) {
-            $this->text($out, 'description', $element->description);
+            Dsl::text($out, 'description', $element->description);
         }
 
-        $this->metadata($out, $element->metadata);
+        foreach ($element->links as $title => $url) {
+            $out->line("link {$url} " . Dsl::string($title));
+        }
+
+        $this->metadata($out, $element->metadata, $element->fixes);
 
         foreach ($children as $child) {
             $this->element($out, $child, $architecture);
@@ -213,17 +217,22 @@ final class C4Emitter
 
     /**
      * @param  array<string, string>  $metadata
+     * @param  array<string, string>  $fixes  incident category slug → Markdown steps, as `fix_<slug>`
      */
-    private function metadata(Lines $out, array $metadata): void
+    private function metadata(Lines $out, array $metadata, array $fixes = []): void
     {
-        if ($metadata === []) {
+        if ($metadata === [] && $fixes === []) {
             return;
         }
 
         $out->open('metadata');
 
         foreach ($metadata as $key => $value) {
-            $out->line("{$key} {$this->string($value)}");
+            Dsl::text($out, $key, $value);
+        }
+
+        foreach ($fixes as $slug => $steps) {
+            Dsl::text($out, 'fix_' . str_replace('-', '_', $slug), $steps);
         }
 
         $out->close();
@@ -243,7 +252,7 @@ final class C4Emitter
         $out->blank();
 
         foreach ($relations as $relation) {
-            $out->line("{$relation->from} -> {$relation->to} {$this->string($relation->label)}");
+            $out->line("{$relation->from} -> {$relation->to} " . Dsl::string($relation->label));
         }
     }
 
@@ -252,10 +261,10 @@ final class C4Emitter
      */
     private function deployment(Lines $out, string $platformTitle, string $name, array $environments): void
     {
-        $out->blank()->open('deployment')->open('extend ' . Id::ROOT)->open("{$name} = platform {$this->string($platformTitle)}");
+        $out->blank()->open('deployment')->open('extend ' . Id::ROOT)->open("{$name} = platform " . Dsl::string($platformTitle));
 
         foreach ($environments as $environment) {
-            $out->open(Id::slug($environment->name) . " = environment {$this->string($environment->name)}");
+            $out->open(Id::slug($environment->name) . ' = environment ' . Dsl::string($environment->name));
             $this->metadata($out, $environment->metadata);
 
             foreach ($environment->instances as $instance) {
@@ -274,7 +283,8 @@ final class C4Emitter
             return;
         }
 
-        $this->scopedView($out, $architecture, $element);
+        $hasIncidents = isset($architecture->elements[IncidentElements::CONTAINER]) && $element->id !== IncidentElements::CONTAINER;
+        $this->scopedView($out, $architecture, $element, $hasIncidents ? self::INCIDENT_EXCLUDE : null);
 
         foreach ($architecture->children($element->id) as $child) {
             $this->scopedViews($out, $architecture, $child);
@@ -290,13 +300,16 @@ final class C4Emitter
         $this->registerView($viewId);
 
         $out->open("view {$viewId} of {$element->id}")
-            ->line('title ' . $this->title($this->titlePath($architecture, $element)));
+            ->line('title ' . Dsl::title($this->titlePath($architecture, $element)));
 
         if ($element->id === IncidentElements::CONTAINER) {
-            $this->text($out, 'description', 'Click the category whose symptoms match: its view shows the parts that can cause it in red. Open the details of a category for what to check first and where to look. Or paste the error text into `php artisan mercalli:triage "<error>"`.');
+            Dsl::text($out, 'description', 'Find the category whose symptoms match. Its left button opens its view: the parts that can cause it, in red, with how to fix them. Its right button lists those parts: set Scope to Global. Click the category itself for what to check first and where to look. Or paste the error text into `php artisan mercalli:triage "<error>"`.');
         }
 
-        $out->line('include *');
+        // The picker lists the categories alone, without the parts they relate to.
+        if ($element->id !== IncidentElements::CONTAINER) {
+            $out->line('include *');
+        }
 
         foreach ($alsoInclude as $id) {
             $out->line("include {$id}");
@@ -330,7 +343,7 @@ final class C4Emitter
         $guide = [];
 
         if (isset($architecture->elements[IncidentElements::CONTAINER])) {
-            $guide[] = '**Something is broken?** Open [[view:' . Id::view(IncidentElements::CONTAINER) . ']] and pick the symptom that matches, or paste the error text into `php artisan mercalli:triage "<error>"`.';
+            $guide[] = '**Something is broken?** Open [[view:' . Id::view(IncidentElements::CONTAINER) . ']] and pick the symptom that matches, or paste the error text into `php artisan mercalli:triage "<error>"`. In the build, [the incident guide](./incident.html) ranks the causes and shows how to fix them, and [the start page](./index.html) has every way in.';
         }
 
         $guide[] = '**How does it fit together?** Click an area to zoom in. The details panel of a node shows its description and facts.';
@@ -339,12 +352,18 @@ final class C4Emitter
             $guide[] = "**How does a request, job or deploy run?**\n" . implode("\n", array_map(static fn (string $view): string => "- [[view:{$view}]]", array_keys($architecture->flows)));
         }
 
-        $out->open('view index')->line('title ' . $this->string('Start here'));
-        $this->text($out, 'description', implode("\n\n", $guide));
+        $out->open('view index')->line('title ' . Dsl::string('Start here'));
+        Dsl::text($out, 'description', implode("\n\n", $guide));
         $out->line('include *')->line('include ' . Id::ROOT . '.*');
 
         foreach ($alsoInclude as $id) {
             $out->line("include {$id}");
+        }
+
+        if (isset($architecture->elements[IncidentElements::CONTAINER])) {
+            // The way in during an incident: the one node that is not blue.
+            $out->line('exclude ' . IncidentElements::CONTAINER . ' -> *')
+                ->open('style ' . IncidentElements::CONTAINER)->line('color amber')->close();
         }
 
         $out->close();
@@ -374,65 +393,13 @@ final class C4Emitter
         return [count($path) === 1 ? 'Areas' : 'Details', ...$path];
     }
 
-    private function highlightViews(Lines $out, Architecture $architecture): void
-    {
-        foreach ($architecture->incidents->categories as $category) {
-            $views = HighlightViews::of($architecture, $category);
-            $areaViews = array_column(array_map(static fn (HighlightView $view): array => [$view->scope, $view->id], $views), 1, 0);
-
-            foreach ($views as $view) {
-                $this->registerView($view->id);
-                // Not `view … of <scope>`: LikeC4 can pick any view of an element as its drill-down target.
-                $scope = $view->scope;
-                $out->open("view {$view->id}")
-                    ->line('title ' . $this->title($view->titlePath));
-                $this->text($out, 'description', $this->highlightGuide($category));
-                $out->line("include {$scope}, {$scope}.*, * -> {$scope}.*, {$scope}.* -> *, {$scope} <-> *");
-
-                if ($view->exclude !== null) {
-                    $out->line("exclude {$view->exclude}");
-                }
-
-                // A red area opens its own highlight view, so the red parts stay red one level down.
-                foreach ($view->scope === Id::ROOT ? $view->highlighted : [] as $area) {
-                    if (isset($areaViews[$area])) {
-                        $out->line("include {$area} with { navigateTo {$areaViews[$area]} }");
-                    }
-                }
-
-                if ($view->highlighted !== []) {
-                    $out->open('style ' . implode(', ', $view->highlighted))->line('color red')->close();
-                }
-
-                $out->open("style element.tag = #{$view->tag}")->line('color red')->close()->close();
-            }
-        }
-    }
-
-    private function highlightGuide(IncidentCategory $category): string
-    {
-        $guide = ["Red: the parts that can cause a {$category->title} incident. Click a red area to zoom in."];
-
-        if ($category->checks !== '') {
-            $guide[] = "**Check first:** {$category->checks}";
-        }
-
-        if ($category->whereToLook !== '') {
-            $guide[] = "**Where to look:** {$category->whereToLook}";
-        }
-
-        $guide[] = 'Back to [[view:' . Id::view(IncidentElements::CONTAINER) . ']]';
-
-        return implode("\n\n", $guide);
-    }
-
     private function flow(Lines $out, Flow $flow): void
     {
         $this->registerView($flow->viewId());
-        $out->open("dynamic view {$flow->viewId()}")->line('title ' . $this->title(['How it works', $flow->title]));
+        $out->open("dynamic view {$flow->viewId()}")->line('title ' . Dsl::title(['How it works', $flow->title]));
 
         foreach ($flow->steps as $step) {
-            $line = "{$step->from} -> {$step->to} {$this->string($step->label)}";
+            $line = "{$step->from} -> {$step->to} " . Dsl::string($step->label);
 
             if ($step->notes === null) {
                 $out->line($line);
@@ -440,7 +407,7 @@ final class C4Emitter
                 continue;
             }
 
-            $out->open($line)->line('notes ' . $this->string($step->notes))->close();
+            $out->open($line)->line('notes ' . Dsl::string($step->notes))->close();
         }
 
         $out->close();
@@ -453,42 +420,6 @@ final class C4Emitter
         }
 
         $this->viewIds[$viewId] = true;
-    }
-
-    /**
-     * A view title in folders. An unescaped `/` separates folders in LikeC4, so a `/` inside a
-     * segment (`/lti`, `laravel/framework`) is escaped.
-     *
-     * @param  list<string>  $path
-     */
-    private function title(array $path): string
-    {
-        return $this->string(implode(' / ', array_map(static fn (string $segment): string => str_replace('/', '\\/', $segment), $path)));
-    }
-
-    /** Markdown when the text holds a line break, a plain string otherwise. */
-    private function text(Lines $out, string $property, string $text): void
-    {
-        if (! str_contains($text, "\n")) {
-            $out->line("{$property} " . $this->string($text));
-
-            return;
-        }
-
-        $out->line("{$property} '''");
-
-        foreach (explode("\n", str_replace(['\\', "'''"], ['\\\\', "\\'''"], $text)) as $line) {
-            $line === '' ? $out->blank() : $out->line("  {$line}");
-        }
-
-        $out->line("'''");
-    }
-
-    private function string(string $value): string
-    {
-        $singleLine = (string) preg_replace('/\s+/', ' ', trim($value));
-
-        return "'" . str_replace(['\\', "'"], ['\\\\', "\\'"], $singleLine) . "'";
     }
 
     private function file(Lines $out): string

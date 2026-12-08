@@ -1,0 +1,13 @@
+# What the team knows about a generated part: a note, how to get access, links, and the app's own
+# fix steps per incident category. Keys are IDs of generated elements. mercalli:generate copies
+# these into the model; the app's fix steps come before the general steps of the preset.
+gen.vapor.database:
+  note: Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.
+  access: Ask the platform team for the read-only AWS role. The database password is in the team vault.
+  links:
+    RDS console: https://eu-west-1.console.aws.amazon.com/rds/home?region=eu-west-1#databases:
+    Database runbook: https://example.com/wiki/database-runbook
+  fix:
+    database: |
+      1. Post in the incident channel before you stop a query or scale the database.
+      2. The nightly report export holds long transactions on `video_sessions` between 02:00 and 03:00 UTC.

@@ -14,6 +14,8 @@ final readonly class Element
      * @param  array<string, string>  $metadata
      * @param  string|null  $description  Markdown when it holds a line break
      * @param  string|null  $summary  the short text on the node, at most 150 characters
+     * @param  array<string, string>  $fixes  incident category slug → Markdown steps that fix that kind of incident in this part
+     * @param  array<string, string>  $links  title → URL
      */
     public function __construct(
         public string $id,
@@ -24,6 +26,8 @@ final readonly class Element
         public array $tags = [],
         public array $metadata = [],
         public ?string $summary = null,
+        public array $fixes = [],
+        public array $links = [],
     ) {
         Id::assertGenerated($id);
 
@@ -52,7 +56,7 @@ final readonly class Element
         $merged = array_values(array_unique([...$this->tags, ...$tags]));
         sort($merged);
 
-        return new self($this->id, $this->kind, $this->title, $this->description, $this->technology, $merged, $this->metadata, $this->summary);
+        return $this->with(tags: $merged);
     }
 
     /**
@@ -67,6 +71,62 @@ final readonly class Element
         $merged = [...$this->metadata, ...$metadata];
         ksort($merged);
 
-        return new self($this->id, $this->kind, $this->title, $this->description, $this->technology, $this->tags, $merged, $this->summary);
+        return $this->with(metadata: $merged);
+    }
+
+    /**
+     * Notes from notes.yml: the app's own fix steps go before the general ones of the preset.
+     *
+     * @param  array<string, string>  $fixes
+     * @param  array<string, string>  $links
+     */
+    public function withNotes(array $fixes, array $links): self
+    {
+        $merged = $this->fixes;
+
+        foreach ($fixes as $slug => $steps) {
+            $merged[$slug] = isset($merged[$slug]) ? "{$steps}\n\n**General steps:**\n\n{$merged[$slug]}" : $steps;
+        }
+
+        ksort($merged);
+
+        return $this->with(fixes: $merged, links: [...$this->links, ...$links]);
+    }
+
+    /**
+     * @param  array<string, string>  $fixes  incident category slug → steps; they replace the steps of the same category
+     */
+    public function withFixes(array $fixes): self
+    {
+        if ($fixes === []) {
+            return $this;
+        }
+
+        $merged = [...$this->fixes, ...$fixes];
+        ksort($merged);
+
+        return $this->with(fixes: $merged);
+    }
+
+    /**
+     * @param  list<string>|null  $tags
+     * @param  array<string, string>|null  $metadata
+     * @param  array<string, string>|null  $fixes
+     * @param  array<string, string>|null  $links
+     */
+    private function with(?array $tags = null, ?array $metadata = null, ?array $fixes = null, ?array $links = null): self
+    {
+        return new self(
+            $this->id,
+            $this->kind,
+            $this->title,
+            $this->description,
+            $this->technology,
+            $tags ?? $this->tags,
+            $metadata ?? $this->metadata,
+            $this->summary,
+            $fixes ?? $this->fixes,
+            $links ?? $this->links,
+        );
     }
 }

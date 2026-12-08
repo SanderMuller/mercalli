@@ -161,7 +161,7 @@ final class IntegrationsSourceTest extends TestCase
         $integrations = $this->generated('integrations.c4');
 
         $this->assertStringContainsString("ai = container 'AI'", $integrations);
-        $this->assertMatchesRegularExpression("/openai = system 'OpenAI' \\{\\s+#incident-ai\\s+metadata \\{\\s+aiSdkProviders 'Lab::OpenAI'\\s+configKeys 'services.openai'/", $integrations);
+        $this->assertMatchesRegularExpression("/openai = system 'OpenAI' \\{\\s+#incident-ai\\s+metadata \\{\\s+access '[^']+'\\s+aiSdkProviders 'Lab::OpenAI'\\s+configKeys 'services.openai'/", $integrations);
         $this->assertStringContainsString("mistral = system 'Mistral'", $integrations);
         $this->assertStringContainsString("openai_compatible_endpoint = system 'OpenAI-compatible endpoint'", $integrations);
         $this->assertStringNotContainsString('Gemini', $integrations);

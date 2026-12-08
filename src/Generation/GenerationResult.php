@@ -2,6 +2,8 @@
 
 namespace SanderMuller\Mercalli\Generation;
 
+use SanderMuller\Mercalli\Model\Architecture;
+
 final readonly class GenerationResult
 {
     /**
@@ -11,5 +13,6 @@ final readonly class GenerationResult
     public function __construct(
         public array $files,
         public array $absentSources,
+        public Architecture $architecture,
     ) {}
 }

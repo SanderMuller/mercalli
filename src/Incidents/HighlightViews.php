@@ -33,15 +33,19 @@ final class HighlightViews
         )];
 
         foreach ($areas as $area) {
-            if (isset($hot[$area->id])) {
-                $views[] = new HighlightView(
-                    Id::view(Id::ROOT . ".incident.{$category->slug}.{$area->name()}"),
-                    ['Incidents', $category->title, $area->title],
-                    $area->id,
-                    $category->tag(),
-                    self::hotIds($architecture->children($area->id), $hot),
-                );
+            if (! isset($hot[$area->id])) {
+                continue;
             }
+
+            $parts = self::hotIds($architecture->children($area->id), $hot);
+            $views[] = new HighlightView(
+                Id::view(Id::ROOT . ".incident.{$category->slug}.{$area->name()}"),
+                ['Incidents', $category->title, $area->title],
+                $area->id,
+                $category->tag(),
+                // An area without tagged children, such as a person, is itself the part.
+                $parts === [] ? [$area->id] : $parts,
+            );
         }
 
         return $views;

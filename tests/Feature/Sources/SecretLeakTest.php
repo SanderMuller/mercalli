@@ -68,7 +68,7 @@ final class SecretLeakTest extends TestCase
 
         $this->command('mercalli:generate')->assertSuccessful();
         $this->command('mercalli:build', ['--output' => $output])->assertSuccessful();
-        $html = (string) file_get_contents("{$output}/index.html");
+        $html = file_get_contents("{$output}/map.html") . file_get_contents("{$output}/index.html") . file_get_contents("{$output}/incident.html");
 
         $this->assertStringContainsString('cache:warm', $html);
 

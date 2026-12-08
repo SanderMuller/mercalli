@@ -7,7 +7,7 @@ use SanderMuller\Mercalli\Model\Element;
 final readonly class TriageMatch
 {
     /**
-     * @param  list<string>  $matched  the symptoms and part names that the text matched
+     * @param  list<string>  $matched  the symptoms and part names that the text matched, or else the shared words
      * @param  list<Element>  $parts  the elements that can cause an incident of this category
      * @param  list<string>  $views  highlight view IDs
      * @param  list<string>  $flows  flow view IDs

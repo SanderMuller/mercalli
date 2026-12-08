@@ -34,6 +34,7 @@ final readonly class VaporManifest
      * @param  list<VaporEnvironment>  $environments  sorted by name
      */
     private function __construct(
+        public ?string $project,
         public ?string $assetDomain,
         public array $environments,
     ) {}
@@ -67,7 +68,7 @@ final readonly class VaporManifest
 
         $assetDomain = self::hosts($manifest['asset-domain'] ?? [], 'asset-domain');
 
-        return new self($assetDomain[0] ?? null, $environments);
+        return new self(self::scalar($manifest['name'] ?? null), $assetDomain[0] ?? null, $environments);
     }
 
     /**

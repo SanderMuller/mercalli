@@ -9,21 +9,40 @@ model {
         technology 'AWS API Gateway'
         description 'Receives HTTP requests and invokes the HTTP function.'
         metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           domains 'production: app.example.com'
           firewall 'production: rate limit 1000, 2 bot-control rules'
+          fix_timeout '''
+            1. API Gateway stops waiting for the HTTP function after 29 seconds (REST API) or 30 seconds (HTTP API) and returns a 504, whatever `timeout` in vapor.yml says. In CloudWatch, an IntegrationLatency close to that limit confirms it.
+            2. Find the slow request in the Sentry performance traces: a slow query, an outbound call without a timeout, or a large export.
+            3. Move work that can take longer to a queued job, and let the page poll for the result. Give every outbound HTTP call a timeout below the gateway limit.
+          '''
         }
       }
       assets = storage 'Asset bucket' {
         #incident-storage
         technology 'AWS S3'
         description 'The public files of each release, which the deploy uploads and CloudFront serves.'
+        metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          fix_storage '''
+            1. 404 on assets right after a deploy: the asset upload step of the deployment failed, or a page still links to the assets of the old release. Check the deployment in the Vapor dashboard.
+            2. The asset URL comes from `ASSET_URL`, which Vapor sets per release: do not hard-code it.
+          '''
+        }
       }
       cache = database 'Cache cluster' {
         #incident-cache
         technology 'AWS ElastiCache'
         description 'The cache cluster that `cache:` in vapor.yml attaches. Present only in the environments that declare it.'
         metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           names 'production: production-cache'
+          fix_cache '''
+            1. Open the cache in the Vapor dashboard (Caches) or in the AWS console (ElastiCache). Compare CPU, memory, Evictions and CurrConnections with the start of the incident.
+            2. Evictions or memory at the limit: scale the cache to a larger node type in the Vapor dashboard.
+            3. Connection errors from every request: the cache is down or fails over; the app needs a fallback, or wait for the failover to finish.
+          '''
         }
       }
       cli_lambda = component 'CLI function' {
@@ -31,8 +50,30 @@ model {
         technology 'AWS Lambda'
         description 'Runs artisan commands, the scheduler and deploy hooks.'
         metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           memory 'production: 512 MB'
+          names 'production: vapor-sample-production-cli · staging: vapor-sample-staging-cli'
           timeout '120 s'
+          fix_compute '''
+            1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
+            2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `cli-memory` in vapor.yml and deploy.
+            3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
+            4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
+          '''
+          fix_deploy '''
+            1. Open the deployment in the Vapor dashboard: it shows the output of each deploy hook. The first hook that fails stops the deploy, and the old release keeps serving.
+            2. Run the hook again by hand to read the full error: `vapor command <environment> --command="<the hook>"`.
+            3. A hook that stops without an error ran into `cli-timeout` in vapor.yml.
+          '''
+          fix_scheduler '''
+            1. `vapor command <environment> --command="schedule:list"` shows the tasks and their next run. The CloudWatch log of the CLI function shows each `schedule:run`.
+            2. A task that did not run: an earlier task in the same minute ran longer than `cli-timeout`, or `withoutOverlapping()` holds a lock that a crashed run left behind. The lock lives in the cache store, and expires after its expiry time.
+            3. A task that ran twice: use `onOneServer()`, and a cache store that all containers share (DynamoDB or Redis, not `array` or `file`).
+          '''
+          fix_timeout '''
+            1. Commands, scheduled tasks and deploy hooks stop at `cli-timeout` in vapor.yml (at most 15 minutes).
+            2. Move long work out of the command into queued jobs, or raise `cli-timeout`.
+          '''
         }
       }
       cloudfront = component 'CloudFront' {
@@ -40,15 +81,43 @@ model {
         technology 'AWS CloudFront'
         description 'Serves the release assets.'
         metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           assetDomain 'assets.example.com'
+          fix_storage '''
+            1. CloudFront serves an old file: the file kept its name, so the CDN cache still holds it. Use versioned names (the build tool does this), or create an invalidation in the AWS console.
+            2. CORS errors on fonts or scripts: the response of the asset must allow the domain of the app.
+          '''
         }
       }
       database = database 'Database' {
         #incident-database #incident-migration
         technology 'AWS RDS'
         description 'Relational database of the app.'
+        link https://eu-west-1.console.aws.amazon.com/rds/home?region=eu-west-1#databases: 'RDS console'
+        link https://example.com/wiki/database-runbook 'Database runbook'
         metadata {
+          access 'Ask the platform team for the read-only AWS role. The database password is in the team vault.'
           names 'production: production-aurora · staging: staging-db'
+          note 'Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.'
+          fix_database '''
+            1. Post in the incident channel before you stop a query or scale the database.
+            2. The nightly report export holds long transactions on `video_sessions` between 02:00 and 03:00 UTC.
+
+            **General steps:**
+
+            1. Open the database in the AWS console: RDS → Databases → the database of the environment. On the Monitoring tab, compare CPU, DatabaseConnections and FreeableMemory with the start of the incident. Performance Insights, when it is on, shows the top SQL and the wait events.
+            2. Lock waits or deadlocks: connect to the database and run `SHOW FULL PROCESSLIST;` for the queries that run and wait, and `SHOW ENGINE INNODB STATUS;` (sections TRANSACTIONS and LATEST DETECTED DEADLOCK) for the transaction that holds the lock. On PostgreSQL: `SELECT pid, state, wait_event, query FROM pg_stat_activity;`. On RDS MySQL, stop a query of another user with `CALL mysql.rds_kill(<id>);`.
+            3. Too many connections: every Lambda container holds its own connection, so the concurrency of the HTTP, queue and CLI functions together can pass `max_connections`. Lower `concurrency` or `queue-concurrency` in vapor.yml, or put an RDS Proxy in front of the database.
+            4. CPU or memory at the limit: scale the database to a larger instance class in the Vapor dashboard. Expect a short failover or restart.
+            5. Slow queries that started with a deploy: roll back to the previous release with `vapor rollback <environment>`, then fix the query or add the index.
+          '''
+          fix_migration '''
+            1. Read the output of the failing step in the deployment log: the migration and the SQL error.
+            2. A hanging deploy: `SHOW FULL PROCESSLIST;` shows the `ALTER TABLE` and the queries in state `Waiting for table metadata lock`. A long transaction or a long query on that table holds the lock. Stop that one, or stop the `ALTER TABLE`.
+            3. A migration that stopped halfway: compare the table with the migration. MySQL commits each DDL statement on its own, so part of it can be done while the `migrations` table has no row for it. Guard each step (`Schema::hasColumn`, `Schema::hasIndex`) and deploy again; do not edit the `migrations` table by hand.
+            4. A migration that cannot finish in the deploy window (a large table): move the work out of the deploy, for example to a queued job.
+            5. On Vapor the deploy hooks run in the CLI function, so its `cli-timeout` in vapor.yml caps a migration. On RDS MySQL, stop a statement with `CALL mysql.rds_kill(<id>);`.
+          '''
         }
       }
       deployer = component 'Vapor deployment' {
@@ -56,28 +125,60 @@ model {
         technology 'Vapor CLI and Vapor'
         description 'Builds the release, uploads assets, runs deploy hooks and activates the release.'
         metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           buildSteps 'production: composer, event:cache · staging: composer'
           deployHooks 'production: migrate, deployment:successful · staging: migrate'
+          fix_deploy '''
+            1. Read the failing step in the deployment of the Vapor dashboard, or in the CI log that ran `vapor deploy`: build, asset upload, hooks or activation.
+            2. Build fails: the build steps of vapor.yml (composer, npm) fail the same way on your machine with the same lock files.
+            3. The release is too large for Lambda: deploy as a Docker image (`runtime: docker` in vapor.yml), or remove files from the build.
+            4. Errors start right after the deploy: `vapor rollback <environment>` brings back the previous release. The database keeps the migrations that ran.
+          '''
         }
       }
       dns = component 'DNS zone' {
         #incident-failover
         technology 'AWS Route 53'
         description 'The hosted zone that points the domains of vapor.yml at API Gateway and CloudFront, when Vapor manages the DNS.'
+        metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+        }
       }
       dynamodb = database 'DynamoDB cache table' {
         #incident-cache
         technology 'AWS DynamoDB'
         description 'Vapor configures the dynamodb cache store on every environment. The default cache store decides whether the app and its locks use this table or the cache cluster.'
+        metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          fix_cache '''
+            1. Open the cache table in the AWS console (DynamoDB → Tables). On the Monitoring tab, throttled requests or system errors point to the table.
+            2. An item cannot be larger than 400 KB: a large cached value fails to write. Cache less, or use another store for it.
+            3. Locks that never release: a crashed run left them behind. They expire after their expiry time.
+          '''
+        }
       }
       http_lambda = component 'HTTP function' {
         #incident-compute #incident-timeout
         technology 'AWS Lambda'
         description 'Runs web and API requests.'
         metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           memory 'production: 1024 MB · staging: 512 MB'
+          names 'production: vapor-sample-production · staging: vapor-sample-staging'
           runtime 'docker-arm'
           timeout '30 s'
+          fix_compute '''
+            1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
+            2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `memory` in vapor.yml and deploy.
+            3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
+            4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
+            5. A 502 with no error in the app: the response is larger than the 6 MB that Lambda allows, or the function crashed before it answered. Stream large files from storage instead of returning them.
+            6. Slow first requests after a quiet period: cold starts. Keep containers warm with `warm` in vapor.yml.
+          '''
+          fix_timeout '''
+            1. The HTTP function stops at `timeout` in vapor.yml, and API Gateway stops waiting after 29 or 30 seconds: a longer timeout on the function does not help a web request.
+            2. Find the slow part in the Sentry performance traces, then move it to a queued job or make it faster.
+          '''
         }
       }
       queue_lambda = component 'Queue function' {
@@ -85,8 +186,27 @@ model {
         technology 'AWS Lambda'
         description 'Runs queued jobs that SQS delivers.'
         metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          names 'production: vapor-sample-production-queue · staging: vapor-sample-staging-queue'
           timeout 'production: 900 s'
           tmpStorage 'production: 4096 MB'
+          fix_compute '''
+            1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
+            2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `queue-memory` in vapor.yml and deploy.
+            3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
+            4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
+          '''
+          fix_queue '''
+            1. Open the queue in the AWS console (SQS → Queues). ApproximateNumberOfMessagesVisible is the backlog, ApproximateAgeOfOldestMessage is how long the oldest job waits. In the Monitoring tab of the Queue function, Throttles above zero means it cannot take more jobs.
+            2. A queue that never empties: check that `queues:` in vapor.yml lists it. Vapor only runs the queues that vapor.yml lists, so a job dispatched to another queue waits forever.
+            3. Too slow: raise `queue-concurrency` in vapor.yml. Mind the database: each extra container opens its own connection.
+            4. Failed jobs: `vapor command <environment> --command="queue:failed"` lists them, `queue:retry <id>` runs one again after the fix.
+            5. A job that runs twice: it ran longer than `queue-timeout`, so SQS delivered it again. Raise `queue-timeout`, or split the job.
+          '''
+          fix_timeout '''
+            1. A job stops at `queue-timeout` in vapor.yml (at most 15 minutes, the Lambda limit), and SQS then delivers it again.
+            2. Raise `queue-timeout` and the `timeout` of the job class together, or split the work into smaller jobs.
+          '''
         }
       }
       s3 = storage 'Storage bucket' {
@@ -94,7 +214,12 @@ model {
         technology 'AWS S3'
         description 'The bucket that `storage:` in vapor.yml names: uploads through Vapor.store() and the s3 disk. Present only in the environments that declare it.'
         metadata {
-          buckets 'production: sample-production-storage'
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          names 'production: sample-production-storage'
+          fix_storage '''
+            1. Open the bucket in the AWS console (S3). Check that the file exists under the path that the app asks for.
+            2. 403 on upload from the browser: the CORS rules of the bucket must allow the domain of the app. 403 on download: the file is private, so the app must sign the URL.
+          '''
         }
       }
       scheduler = component 'Scheduler' {
@@ -102,22 +227,41 @@ model {
         technology 'AWS EventBridge'
         description 'Invokes the CLI function every minute to run schedule:run.'
         metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
           enabledIn 'production: on · staging: off'
+          fix_scheduler '''
+            1. In the AWS console, EventBridge → Rules: the rule of the environment must be enabled. `scheduler: false` in vapor.yml turns it off.
+            2. When the rule fires but tasks do not run, the cause is in the CLI function: see its scheduler steps.
+          '''
         }
       }
       sqs = queue 'SQS' {
         #incident-queue
         technology 'AWS SQS'
         description 'Queues the jobs that the app dispatches.'
+        metadata {
+          access 'Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.'
+          names 'production: production_default, production_mail · staging: staging_default, staging_mail'
+          fix_queue '''
+            1. SQS → Queues in the AWS console: compare ApproximateNumberOfMessagesVisible and ApproximateAgeOfOldestMessage with the start of the incident. A dead-letter queue, when there is one, holds the messages that failed too often.
+            2. A growing backlog has its cause in the Queue function: see its queue steps.
+          '''
+        }
         default = queue 'default' {
           #incident-queue
           technology 'AWS SQS'
-          description 'SQS queue. Names per environment: production: production_default · staging: staging_default.'
+          description 'SQS queue.'
+          metadata {
+            names 'production: production_default · staging: staging_default'
+          }
         }
         mail = queue 'mail' {
           #incident-queue
           technology 'AWS SQS'
-          description 'SQS queue. Names per environment: production: production_mail · staging: staging_mail.'
+          description 'SQS queue.'
+          metadata {
+            names 'production: production_mail · staging: staging_mail'
+          }
         }
       }
     }
@@ -214,10 +358,12 @@ views {
   view gen_vapor of gen.vapor {
     title 'Areas / AWS via Vapor'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
   view gen_vapor_sqs of gen.vapor.sqs {
     title 'Details / AWS via Vapor / SQS'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
   dynamic view gen_flow_vapor_deployment {
     title 'How it works / Deployment on Vapor (production hooks)'

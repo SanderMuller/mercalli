@@ -4,6 +4,7 @@ namespace SanderMuller\Mercalli\Tests\Feature;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
 use SanderMuller\Mercalli\Model\ArchitectureBuilder;
@@ -29,10 +30,35 @@ final class GenerateCommandTest extends TestCase
 
         $this->command('mercalli:generate')->assertSuccessful();
 
-        $this->assertSame(['app.c4', 'gen.c4', 'incidents.c4', 'specification.c4', 'vapor.c4'], $this->generatedFiles());
+        $this->assertSame(['app.c4', 'gen.c4', 'incidents.c4', 'operator.c4', 'specification.c4', 'vapor.c4'], $this->generatedFiles());
         $this->assertSame('hand-written', file_get_contents("{$this->workspace}/architecture/model.c4"));
         $this->assertStringContainsString('dynamic view gen_flow_vapor_deployment {', $this->generated('vapor.c4'));
         $this->assertStringContainsString('include gen.vapor, gen.vapor.*, gen.vapor.**', $this->generated('vapor.c4'));
+    }
+
+    public function test_the_first_run_makes_the_viewer_open_the_start_view_and_later_runs_keep_the_teams_file(): void
+    {
+        config()->set('mercalli.name', 'Sample App');
+        $path = "{$this->workspace}/architecture/likec4.config.json";
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertSame(['name' => 'sample-app', 'title' => 'Sample App', 'landingPage' => ['redirect' => true]], json_decode((string) file_get_contents($path), true));
+
+        file_put_contents($path, '{"name": "ours"}');
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertSame('{"name": "ours"}', file_get_contents($path));
+    }
+
+    public function test_a_project_config_under_another_name_is_kept(): void
+    {
+        File::ensureDirectoryExists("{$this->workspace}/architecture");
+        file_put_contents("{$this->workspace}/architecture/.likec4rc", '{"name": "ours"}');
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertFileDoesNotExist("{$this->workspace}/architecture/likec4.config.json");
     }
 
     public function test_an_unchanged_rerun_is_byte_equal(): void
@@ -97,7 +123,7 @@ final class GenerateCommandTest extends TestCase
             ->expectsOutputToContain('vapor.c4')
             ->assertSuccessful();
 
-        $this->assertSame(['app.c4', 'cloud.c4', 'gen.c4', 'incidents.c4', 'specification.c4'], $this->generatedFiles());
+        $this->assertSame(['app.c4', 'cloud.c4', 'gen.c4', 'incidents.c4', 'operator.c4', 'specification.c4'], $this->generatedFiles());
         $this->assertStringContainsString("description 'Primary hosting.'", $this->generated('cloud.c4'));
     }
 

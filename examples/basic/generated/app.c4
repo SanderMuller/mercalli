@@ -7,10 +7,14 @@ model {
       disks = component 'Filesystem disks' {
         #incident-storage
         description 'Disks that store files outside the app.'
+        metadata {
+          access 'The disks in `config/filesystems.php`. Their settings name the bucket, container or path; the credentials come from the environment settings of the app.'
+        }
         elastic-file-system = storage 'elastic-file-system' {
           #incident-storage
           technology 'Mounted filesystem'
           metadata {
+            access 'The disk `elastic-file-system` in `config/filesystems.php`. Its settings name the bucket, container or path; the credentials come from the environment settings of the app.'
             driver 'local'
             root '/mnt/local'
           }
@@ -19,6 +23,7 @@ model {
           #incident-storage
           technology 'S3'
           metadata {
+            access 'The disk `exports` in `config/filesystems.php`. Its settings name the bucket, container or path; the credentials come from the environment settings of the app.'
             driver 's3'
           }
         }
@@ -47,15 +52,20 @@ model {
       scheduler = component 'Scheduled tasks' {
         #incident-scheduler
         description 'Tasks of the Laravel scheduler.'
+        metadata {
+          access 'The schedule of the app (`routes/console.php` or the console kernel). `vapor command <environment> --command="schedule:list"` shows every task and its next run.'
+        }
         model_prune = component 'model:prune' {
           #incident-scheduler
           metadata {
+            access 'The task `model:prune` in the schedule of the app (`routes/console.php` or the console kernel). `vapor command <environment> --command="schedule:list"` shows when it runs next. When the task is an artisan command that did not run and is safe to run twice, run it once by hand: `vapor command <environment> --command="model:prune"`.'
             schedule '0 0 * * *'
           }
         }
         reports_send = component 'reports:send' {
           #incident-scheduler
           metadata {
+            access 'The task `reports:send` in the schedule of the app (`routes/console.php` or the console kernel). `vapor command <environment> --command="schedule:list"` shows when it runs next. When the task is an artisan command that did not run and is safe to run twice, run it once by hand: `vapor command <environment> --command="reports:send"`.'
             schedule '0 6 * * *'
           }
         }
@@ -72,21 +82,26 @@ views {
   view gen_app of gen.app {
     title 'Areas / Laravel app'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
   view gen_app_disks of gen.app.disks {
     title 'Details / Laravel app / Filesystem disks'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
   view gen_app_http of gen.app.http {
     title 'Details / Laravel app / HTTP entry points'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
   view gen_app_http_host_api of gen.app.http.host_api {
     title 'Details / Laravel app / HTTP entry points / api.*'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
   view gen_app_scheduler of gen.app.scheduler {
     title 'Details / Laravel app / Scheduled tasks'
     include *
+    exclude gen.incidents, gen.incidents.*
   }
 }

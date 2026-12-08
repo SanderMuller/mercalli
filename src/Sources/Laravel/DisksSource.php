@@ -19,7 +19,7 @@ use SanderMuller\Mercalli\Sources\Source;
  */
 final readonly class DisksSource implements Source
 {
-    private const string ID = Id::ROOT . '.app.disks';
+    public const string ID = Id::ROOT . '.app.disks';
 
     public function __construct(
         private Repository $config,

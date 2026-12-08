@@ -2,7 +2,7 @@
 model {
   extend gen {
     incidents = container 'Something is broken?' {
-      description 'Pick the category whose symptoms match. Its view shows the parts that can cause it in red.'
+      description 'Open this when something is broken: pick the symptom, see the parts that can cause it in red, and how to fix them.'
       ai = incidentCategory 'AI providers' {
         summary 'AI feature fails, 429 rate limit, quota exceeded, insufficient credits, provider timeout, overloaded, invalid API key, model not found…'
         description 'Symptoms: AI feature fails, 429 rate limit, quota exceeded, insufficient credits, provider timeout, overloaded, invalid API key, model not found, content filter, empty or malformed structured output, transcription or text to speech fails.'
@@ -37,14 +37,14 @@ model {
         }
       }
       database = incidentCategory 'Database' {
-        summary 'SQLSTATE errors, too many connections, lock wait timeout exceeded, deadlock found, slow queries, requests that wait on the database.'
-        description 'Symptoms: SQLSTATE errors, too many connections, lock wait timeout exceeded, deadlock found, slow queries, requests that wait on the database.'
+        summary 'SQLSTATE errors, too many connections, lock wait timeout exceeded, deadlock found, slow queries, requests that wait on the database…'
+        description 'Symptoms: SQLSTATE errors, too many connections, lock wait timeout exceeded, deadlock found, slow queries, requests that wait on the database, data changed overnight or without a deploy by a manual query or data fix.'
         metadata {
           incidentTag 'incident-database'
-          checks 'Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes.'
+          checks 'Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes; manual queries or data fixes in the incident window.'
           whereToLook 'Sentry issues with SQLSTATE; database monitoring in the hosting dashboard; application logs.'
           relatedFlows 'gen_flow_cloud_http_request, gen_flow_vapor_http_request, gen_flow_cloud_queue_job, gen_flow_vapor_queue_job'
-          highlightViews 'gen_incident_database, gen_incident_database_cloud, gen_incident_database_vapor'
+          highlightViews 'gen_incident_database, gen_incident_database_cloud, gen_incident_database_operator, gen_incident_database_vapor'
         }
       }
       deploy = incidentCategory 'Deploy' {
@@ -71,13 +71,13 @@ model {
       }
       migration = incidentCategory 'Migration' {
         summary 'Deploy fails or hangs in the migrate hook, lock wait timeout exceeded during deploy, metadata lock on a table…'
-        description 'Symptoms: Deploy fails or hangs in the migrate hook, lock wait timeout exceeded during deploy, metadata lock on a table, duplicate column name on a retried migration.'
+        description 'Symptoms: Deploy fails or hangs in the migrate hook, lock wait timeout exceeded during deploy, metadata lock on a table, duplicate column name on a retried migration, schema differs from the migrations, a migration ran by hand outside a deploy.'
         metadata {
           incidentTag 'incident-migration'
           checks 'Deploy hook output; running DDL and metadata locks in the database process list; state of the migrations table.'
           whereToLook 'Deployment log of the hosting platform; database process list; Sentry issues in the deploy window.'
           relatedFlows 'gen_flow_cloud_deployment, gen_flow_vapor_deployment'
-          highlightViews 'gen_incident_migration, gen_incident_migration_cloud, gen_incident_migration_vapor'
+          highlightViews 'gen_incident_migration, gen_incident_migration_cloud, gen_incident_migration_operator, gen_incident_migration_vapor'
         }
       }
       queue = incidentCategory 'Queue' {
@@ -92,8 +92,8 @@ model {
         }
       }
       scheduler = incidentCategory 'Scheduler' {
-        summary 'Scheduled task did not run, ran twice or overlapped, schedule:run fails or times out.'
-        description 'Symptoms: Scheduled task did not run, ran twice or overlapped, schedule:run fails or times out.'
+        summary 'Scheduled task did not run, ran twice or overlapped, schedule:run fails or times out, data changed overnight by a nightly task.'
+        description 'Symptoms: Scheduled task did not run, ran twice or overlapped, schedule:run fails or times out, data changed overnight by a nightly task.'
         metadata {
           incidentTag 'incident-scheduler'
           checks 'schedule:list; overlap and single-server settings of the task; CLI timeout; scheduler logs.'
@@ -114,8 +114,8 @@ model {
         }
       }
       timeout = incidentCategory 'Timeout' {
-        summary 'Gateway timeout, 504, task timed out, maximum execution time exceeded, request or job stops halfway.'
-        description 'Symptoms: Gateway timeout, 504, task timed out, maximum execution time exceeded, request or job stops halfway.'
+        summary 'Gateway timeout, 504, task timed out, maximum execution time exceeded, request or job stops halfway, page or spinner keeps loading.'
+        description 'Symptoms: Gateway timeout, 504, task timed out, maximum execution time exceeded, request or job stops halfway, page or spinner keeps loading.'
         metadata {
           incidentTag 'incident-timeout'
           checks 'Timeout settings per entry point (HTTP, queue, CLI); slow queries or outbound calls in the trace.'
@@ -126,13 +126,62 @@ model {
       }
     }
   }
+
+  gen.incidents.cache -> gen.cloud.cache 'can be caused by'
+  gen.incidents.cache -> gen.vapor.cache 'can be caused by'
+  gen.incidents.cache -> gen.vapor.dynamodb 'can be caused by'
+  gen.incidents.compute -> gen.cloud.app_compute 'can be caused by'
+  gen.incidents.compute -> gen.cloud.workers 'can be caused by'
+  gen.incidents.compute -> gen.vapor.cli_lambda 'can be caused by'
+  gen.incidents.compute -> gen.vapor.http_lambda 'can be caused by'
+  gen.incidents.compute -> gen.vapor.queue_lambda 'can be caused by'
+  gen.incidents.database -> gen.cloud.database 'can be caused by'
+  gen.incidents.database -> gen.operator 'can be caused by'
+  gen.incidents.database -> gen.vapor.database 'can be caused by'
+  gen.incidents.deploy -> gen.cloud.deploy_trigger 'can be caused by'
+  gen.incidents.deploy -> gen.cloud.deployer 'can be caused by'
+  gen.incidents.deploy -> gen.vapor.cli_lambda 'can be caused by'
+  gen.incidents.deploy -> gen.vapor.deployer 'can be caused by'
+  gen.incidents.failover -> gen.cloud.edge 'can be caused by'
+  gen.incidents.failover -> gen.vapor.api_gateway 'can be caused by'
+  gen.incidents.failover -> gen.vapor.dns 'can be caused by'
+  gen.incidents.migration -> gen.cloud.database 'can be caused by'
+  gen.incidents.migration -> gen.cloud.deployer 'can be caused by'
+  gen.incidents.migration -> gen.operator 'can be caused by'
+  gen.incidents.migration -> gen.vapor.cli_lambda 'can be caused by'
+  gen.incidents.migration -> gen.vapor.database 'can be caused by'
+  gen.incidents.queue -> gen.cloud.queue 'can be caused by'
+  gen.incidents.queue -> gen.cloud.workers 'can be caused by'
+  gen.incidents.queue -> gen.vapor.queue_lambda 'can be caused by'
+  gen.incidents.queue -> gen.vapor.sqs 'can be caused by'
+  gen.incidents.queue -> gen.vapor.sqs.default 'can be caused by'
+  gen.incidents.queue -> gen.vapor.sqs.mail 'can be caused by'
+  gen.incidents.scheduler -> gen.app.scheduler 'can be caused by'
+  gen.incidents.scheduler -> gen.app.scheduler.model_prune 'can be caused by'
+  gen.incidents.scheduler -> gen.app.scheduler.reports_send 'can be caused by'
+  gen.incidents.scheduler -> gen.cloud.scheduler 'can be caused by'
+  gen.incidents.scheduler -> gen.vapor.cli_lambda 'can be caused by'
+  gen.incidents.scheduler -> gen.vapor.scheduler 'can be caused by'
+  gen.incidents.storage -> gen.app.disks 'can be caused by'
+  gen.incidents.storage -> gen.app.disks.elastic-file-system 'can be caused by'
+  gen.incidents.storage -> gen.app.disks.exports 'can be caused by'
+  gen.incidents.storage -> gen.cloud.bucket 'can be caused by'
+  gen.incidents.storage -> gen.vapor.assets 'can be caused by'
+  gen.incidents.storage -> gen.vapor.cloudfront 'can be caused by'
+  gen.incidents.storage -> gen.vapor.s3 'can be caused by'
+  gen.incidents.timeout -> gen.cloud.app_compute 'can be caused by'
+  gen.incidents.timeout -> gen.cloud.edge 'can be caused by'
+  gen.incidents.timeout -> gen.cloud.workers 'can be caused by'
+  gen.incidents.timeout -> gen.vapor.api_gateway 'can be caused by'
+  gen.incidents.timeout -> gen.vapor.cli_lambda 'can be caused by'
+  gen.incidents.timeout -> gen.vapor.http_lambda 'can be caused by'
+  gen.incidents.timeout -> gen.vapor.queue_lambda 'can be caused by'
 }
 
 views {
   view gen_incidents of gen.incidents {
     title 'Something is broken? Pick the symptom'
-    description 'Click the category whose symptoms match: its view shows the parts that can cause it in red. Open the details of a category for what to check first and where to look. Or paste the error text into `php artisan mercalli:triage "<error>"`.'
-    include *
+    description 'Find the category whose symptoms match. Its left button opens its view: the parts that can cause it, in red, with how to fix them. Its right button lists those parts: set Scope to Global. Click the category itself for what to check first and where to look. Or paste the error text into `php artisan mercalli:triage "<error>"`.'
     include gen.incidents.ai with { navigateTo gen_incident_ai }
     include gen.incidents.cache with { navigateTo gen_incident_cache }
     include gen.incidents.compute with { navigateTo gen_incident_compute }
@@ -188,15 +237,23 @@ views {
   view gen_incident_cache_cloud {
     title 'Incidents / Cache / Laravel Cloud'
     description '''
-      Red: the parts that can cause a Cache incident. Click a red area to zoom in.
+      Red: the parts in Laravel Cloud that can cause a Cache incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Cache store health and memory; cache keys and TTLs that the change touched; lock usage.
 
       **Where to look:** Cache metrics in the hosting dashboard; application logs; Sentry.
 
+      ### Cache (Laravel Cloud KV store)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. Open the cache of the environment in the Laravel Cloud dashboard. Compare memory and connections with the start of the incident.
+      2. Memory at the limit: scale the cache to a larger size.
+      3. Connection errors from every request: the cache is down; the app needs a fallback, or wait until it is back.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
+    include gen.cloud.cache, gen.cloud.app_compute, gen.cloud.workers
     style gen.cloud.cache {
       color red
     }
@@ -207,15 +264,33 @@ views {
   view gen_incident_cache_vapor {
     title 'Incidents / Cache / AWS via Vapor'
     description '''
-      Red: the parts that can cause a Cache incident. Click a red area to zoom in.
+      Red: the parts in AWS via Vapor that can cause a Cache incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Cache store health and memory; cache keys and TTLs that the change touched; lock usage.
 
       **Where to look:** Cache metrics in the hosting dashboard; application logs; Sentry.
 
+      ### Cache cluster (AWS ElastiCache)
+
+      **Per environment:** production: production-cache
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. Open the cache in the Vapor dashboard (Caches) or in the AWS console (ElastiCache). Compare CPU, memory, Evictions and CurrConnections with the start of the incident.
+      2. Evictions or memory at the limit: scale the cache to a larger node type in the Vapor dashboard.
+      3. Connection errors from every request: the cache is down or fails over; the app needs a fallback, or wait for the failover to finish.
+
+      ### DynamoDB cache table (AWS DynamoDB)
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. Open the cache table in the AWS console (DynamoDB → Tables). On the Monitoring tab, throttled requests or system errors point to the table.
+      2. An item cannot be larger than 400 KB: a large cached value fails to write. Cache less, or use another store for it.
+      3. Locks that never release: a crashed run left them behind. They expire after their expiry time.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
+    include gen.vapor.cache, gen.vapor.dynamodb, gen.vapor.http_lambda, gen.vapor.queue_lambda
     style gen.vapor.cache, gen.vapor.dynamodb {
       color red
     }
@@ -248,15 +323,33 @@ views {
   view gen_incident_compute_cloud {
     title 'Incidents / Compute / Laravel Cloud'
     description '''
-      Red: the parts that can cause a Compute incident. Click a red area to zoom in.
+      Red: the parts in Laravel Cloud that can cause a Compute incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Memory and concurrency settings; error rate and duration per function or instance; recent traffic peaks.
 
       **Where to look:** Hosting dashboard metrics; function or instance logs; Sentry.
 
+      ### App compute (Laravel Cloud app cluster)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. Open the environment in the Laravel Cloud dashboard. The metrics of the cluster show CPU, memory and replicas; the logs show each failed request or job.
+      2. CPU or memory at the limit: scale the cluster to a larger size, or allow more replicas.
+      3. Slow first requests after a quiet period: the environment hibernates. Turn hibernation off for production.
+      4. Errors that started with a deploy: deploy the previous commit again, then fix the code.
+
+      ### Queue workers (Laravel Cloud worker processes)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. Open the environment in the Laravel Cloud dashboard. The metrics of the cluster show CPU, memory and replicas; the logs show each failed request or job.
+      2. CPU or memory at the limit: scale the cluster to a larger size, or allow more replicas.
+      3. Slow first requests after a quiet period: the environment hibernates. Turn hibernation off for production.
+      4. Errors that started with a deploy: deploy the previous commit again, then fix the code.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
+    include gen.cloud.app_compute, gen.cloud.workers, gen.app, gen.app.http, gen.cloud.bucket, gen.cloud.cache, gen.cloud.database, gen.cloud.deployer, gen.cloud.edge, gen.cloud.queue
     style gen.cloud.app_compute, gen.cloud.workers {
       color red
     }
@@ -267,15 +360,50 @@ views {
   view gen_incident_compute_vapor {
     title 'Incidents / Compute / AWS via Vapor'
     description '''
-      Red: the parts that can cause a Compute incident. Click a red area to zoom in.
+      Red: the parts in AWS via Vapor that can cause a Compute incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Memory and concurrency settings; error rate and duration per function or instance; recent traffic peaks.
 
       **Where to look:** Hosting dashboard metrics; function or instance logs; Sentry.
 
+      ### CLI function (AWS Lambda)
+
+      **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
+      2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `cli-memory` in vapor.yml and deploy.
+      3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
+      4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
+
+      ### HTTP function (AWS Lambda)
+
+      **Per environment:** production: vapor-sample-production · staging: vapor-sample-staging
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
+      2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `memory` in vapor.yml and deploy.
+      3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
+      4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
+      5. A 502 with no error in the app: the response is larger than the 6 MB that Lambda allows, or the function crashed before it answered. Stream large files from storage instead of returning them.
+      6. Slow first requests after a quiet period: cold starts. Keep containers warm with `warm` in vapor.yml.
+
+      ### Queue function (AWS Lambda)
+
+      **Per environment:** production: vapor-sample-production-queue · staging: vapor-sample-staging-queue
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
+      2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `queue-memory` in vapor.yml and deploy.
+      3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
+      4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
+    include gen.vapor.cli_lambda, gen.vapor.http_lambda, gen.vapor.queue_lambda, gen.app, gen.app.http, gen.app.scheduler, gen.vapor.api_gateway, gen.vapor.cache, gen.vapor.database, gen.vapor.deployer, gen.vapor.dynamodb, gen.vapor.s3, gen.vapor.scheduler, gen.vapor.sqs
     style gen.vapor.cli_lambda, gen.vapor.http_lambda, gen.vapor.queue_lambda {
       color red
     }
@@ -288,7 +416,7 @@ views {
     description '''
       Red: the parts that can cause a Database incident. Click a red area to zoom in.
 
-      **Check first:** Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes.
+      **Check first:** Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes; manual queries or data fixes in the incident window.
 
       **Where to look:** Sentry issues with SQLSTATE; database monitoring in the hosting dashboard; application logs.
 
@@ -297,8 +425,9 @@ views {
     include gen, gen.*, * -> gen.*, gen.* -> *, gen <-> *
     exclude gen.incidents
     include gen.cloud with { navigateTo gen_incident_database_cloud }
+    include gen.operator with { navigateTo gen_incident_database_operator }
     include gen.vapor with { navigateTo gen_incident_database_vapor }
-    style gen.cloud, gen.vapor {
+    style gen.cloud, gen.operator, gen.vapor {
       color red
     }
     style element.tag = #incident-database {
@@ -308,16 +437,54 @@ views {
   view gen_incident_database_cloud {
     title 'Incidents / Database / Laravel Cloud'
     description '''
-      Red: the parts that can cause a Database incident. Click a red area to zoom in.
+      Red: the parts in Laravel Cloud that can cause a Database incident, and what they talk to. The steps to fix each part are below.
 
-      **Check first:** Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes.
+      **Check first:** Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes; manual queries or data fixes in the incident window.
 
       **Where to look:** Sentry issues with SQLSTATE; database monitoring in the hosting dashboard; application logs.
 
+      ### Database (Laravel Cloud database)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access. The database page shows the connection details for a SQL client.
+
+      1. Open the environment in the Laravel Cloud dashboard and then its database: compare CPU, connections and storage with the start of the incident.
+      2. Lock waits or deadlocks: connect to the database and run `SHOW FULL PROCESSLIST;` for the queries that run and wait, and `SHOW ENGINE INNODB STATUS;` (sections TRANSACTIONS and LATEST DETECTED DEADLOCK) for the transaction that holds the lock. On PostgreSQL: `SELECT pid, state, wait_event, query FROM pg_stat_activity;`. Stop a query with `KILL <id>;` (PostgreSQL: `SELECT pg_terminate_backend(<pid>);`).
+      3. Too many connections, or CPU at the limit: scale the database in the dashboard, or lower the number of app replicas and queue workers.
+      4. Slow queries that started with a deploy: deploy the previous commit again, then fix the query or add the index.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
+    include gen.cloud.database, gen.cloud.app_compute, gen.cloud.deployer, gen.cloud.workers, gen.operator
     style gen.cloud.database {
+      color red
+    }
+    style element.tag = #incident-database {
+      color red
+    }
+  }
+  view gen_incident_database_operator {
+    title 'Incidents / Database / People with database access'
+    description '''
+      Red: the parts in People with database access that can cause a Database incident, and what they talk to. The steps to fix each part are below.
+
+      **Check first:** Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes; manual queries or data fixes in the incident window.
+
+      **Where to look:** Sentry issues with SQLSTATE; database monitoring in the hosting dashboard; application logs.
+
+      ### People with database access
+
+      **Access:** There is no single place: ask the team who holds credentials for the database. The logs of the database show who ran what when they are on: the general or audit log on MySQL, the logs and Performance Insights in the AWS console on RDS.
+
+      1. Ask the team who ran a query, a data fix or a script on this database in the incident window. Check the tickets and the chat for an approved data fix.
+      2. Running now: `SHOW FULL PROCESSLIST;` shows each connection with its `User`, `Host` and running time. A long transaction from a person's SQL client, a tunnel or a bastion host can hold locks that block the app. PostgreSQL: `SELECT usename, client_addr, state, xact_start, query FROM pg_stat_activity;`.
+      3. Already done: search the audit log or the general log of the database, when it is on, by user and time. Compare `updated_at` on the changed rows with the deploy and job times: a change that no deploy or job explains points to a manual query.
+      4. Rows changed in error: restore a point-in-time copy to a new database and copy the rows back. Do not restore over the live database.
+      5. Prevent the next one: put a data fix in a reviewed migration or command, and give people read-only access by default.
+
+      Back to [[view:gen_incidents]]
+    '''
+    include gen.operator, gen.cloud.database, gen.vapor.database
+    style gen.operator {
       color red
     }
     style element.tag = #incident-database {
@@ -327,15 +494,36 @@ views {
   view gen_incident_database_vapor {
     title 'Incidents / Database / AWS via Vapor'
     description '''
-      Red: the parts that can cause a Database incident. Click a red area to zoom in.
+      Red: the parts in AWS via Vapor that can cause a Database incident, and what they talk to. The steps to fix each part are below.
 
-      **Check first:** Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes.
+      **Check first:** Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes; manual queries or data fixes in the incident window.
 
       **Where to look:** Sentry issues with SQLSTATE; database monitoring in the hosting dashboard; application logs.
 
+      ### Database (AWS RDS)
+
+      **Per environment:** production: production-aurora · staging: staging-db
+
+      **Note:** Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.
+
+      **Access:** Ask the platform team for the read-only AWS role. The database password is in the team vault.
+
+      **Links:** [RDS console](https://eu-west-1.console.aws.amazon.com/rds/home?region=eu-west-1#databases:) · [Database runbook](https://example.com/wiki/database-runbook)
+
+      1. Post in the incident channel before you stop a query or scale the database.
+      2. The nightly report export holds long transactions on `video_sessions` between 02:00 and 03:00 UTC.
+
+      **General steps:**
+
+      1. Open the database in the AWS console: RDS → Databases → the database of the environment. On the Monitoring tab, compare CPU, DatabaseConnections and FreeableMemory with the start of the incident. Performance Insights, when it is on, shows the top SQL and the wait events.
+      2. Lock waits or deadlocks: connect to the database and run `SHOW FULL PROCESSLIST;` for the queries that run and wait, and `SHOW ENGINE INNODB STATUS;` (sections TRANSACTIONS and LATEST DETECTED DEADLOCK) for the transaction that holds the lock. On PostgreSQL: `SELECT pid, state, wait_event, query FROM pg_stat_activity;`. On RDS MySQL, stop a query of another user with `CALL mysql.rds_kill(<id>);`.
+      3. Too many connections: every Lambda container holds its own connection, so the concurrency of the HTTP, queue and CLI functions together can pass `max_connections`. Lower `concurrency` or `queue-concurrency` in vapor.yml, or put an RDS Proxy in front of the database.
+      4. CPU or memory at the limit: scale the database to a larger instance class in the Vapor dashboard. Expect a short failover or restart.
+      5. Slow queries that started with a deploy: roll back to the previous release with `vapor rollback <environment>`, then fix the query or add the index.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
+    include gen.vapor.database, gen.operator, gen.vapor.cli_lambda, gen.vapor.http_lambda, gen.vapor.queue_lambda
     style gen.vapor.database {
       color red
     }
@@ -368,15 +556,30 @@ views {
   view gen_incident_deploy_cloud {
     title 'Incidents / Deploy / Laravel Cloud'
     description '''
-      Red: the parts that can cause a Deploy incident. Click a red area to zoom in.
+      Red: the parts in Laravel Cloud that can cause a Deploy incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Deployment log and the failing step; the hooks that ran; differences between the old and new release.
 
       **Where to look:** Deployment log of the hosting platform; Sentry issues by release; CI build log.
 
+      ### Deploy trigger (Laravel Cloud dashboard)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. The deployments list of the environment in the Laravel Cloud dashboard shows whether a deploy started, and how.
+      2. No deploy after a push: push-to-deploy is off for the branch, or the CI job that starts the deploy failed.
+
+      ### Cloud deployment (Laravel Cloud)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. Open the deployment in the Laravel Cloud dashboard: the build log and the output of each deploy command. The first step that fails stops the deploy, and the old release keeps serving.
+      2. Build fails: the build commands fail the same way on your machine with the same lock files.
+      3. Errors start right after the deploy: deploy the previous commit again. The database keeps the migrations that ran.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
+    include gen.cloud.deploy_trigger, gen.cloud.deployer, gen.cloud.app_compute, gen.cloud.database
     style gen.cloud.deploy_trigger, gen.cloud.deployer {
       color red
     }
@@ -387,15 +590,34 @@ views {
   view gen_incident_deploy_vapor {
     title 'Incidents / Deploy / AWS via Vapor'
     description '''
-      Red: the parts that can cause a Deploy incident. Click a red area to zoom in.
+      Red: the parts in AWS via Vapor that can cause a Deploy incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Deployment log and the failing step; the hooks that ran; differences between the old and new release.
 
       **Where to look:** Deployment log of the hosting platform; Sentry issues by release; CI build log.
 
+      ### CLI function (AWS Lambda)
+
+      **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. Open the deployment in the Vapor dashboard: it shows the output of each deploy hook. The first hook that fails stops the deploy, and the old release keeps serving.
+      2. Run the hook again by hand to read the full error: `vapor command <environment> --command="<the hook>"`.
+      3. A hook that stops without an error ran into `cli-timeout` in vapor.yml.
+
+      ### Vapor deployment (Vapor CLI and Vapor)
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. Read the failing step in the deployment of the Vapor dashboard, or in the CI log that ran `vapor deploy`: build, asset upload, hooks or activation.
+      2. Build fails: the build steps of vapor.yml (composer, npm) fail the same way on your machine with the same lock files.
+      3. The release is too large for Lambda: deploy as a Docker image (`runtime: docker` in vapor.yml), or remove files from the build.
+      4. Errors start right after the deploy: `vapor rollback <environment>` brings back the previous release. The database keeps the migrations that ran.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
+    include gen.vapor.cli_lambda, gen.vapor.deployer, gen.app, gen.app.scheduler, gen.vapor.assets, gen.vapor.database, gen.vapor.http_lambda, gen.vapor.scheduler, gen.vapor.sqs
     style gen.vapor.cli_lambda, gen.vapor.deployer {
       color red
     }
@@ -428,15 +650,21 @@ views {
   view gen_incident_failover_cloud {
     title 'Incidents / Failover / Laravel Cloud'
     description '''
-      Red: the parts that can cause a Failover incident. Click a red area to zoom in.
+      Red: the parts in Laravel Cloud that can cause a Failover incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Status of the primary platform; DNS and traffic switch; release and data state on the secondary platform.
 
       **Where to look:** Status pages of the hosting platforms; DNS provider; dashboards of both platforms.
 
+      ### Edge network (Laravel Cloud edge)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      No fix steps yet. Add them under `fix: failover` for gen.cloud.edge in notes.yml.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
+    include gen.cloud.edge, gen.cloud.app_compute, gen.vapor.dns
     style gen.cloud.edge {
       color red
     }
@@ -447,15 +675,27 @@ views {
   view gen_incident_failover_vapor {
     title 'Incidents / Failover / AWS via Vapor'
     description '''
-      Red: the parts that can cause a Failover incident. Click a red area to zoom in.
+      Red: the parts in AWS via Vapor that can cause a Failover incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Status of the primary platform; DNS and traffic switch; release and data state on the secondary platform.
 
       **Where to look:** Status pages of the hosting platforms; DNS provider; dashboards of both platforms.
 
+      ### API Gateway (AWS API Gateway)
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      No fix steps yet. Add them under `fix: failover` for gen.vapor.api_gateway in notes.yml.
+
+      ### DNS zone (AWS Route 53)
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      No fix steps yet. Add them under `fix: failover` for gen.vapor.dns in notes.yml.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
+    include gen.vapor.api_gateway, gen.vapor.dns, gen.cloud.edge, gen.vapor.cloudfront, gen.vapor.http_lambda
     style gen.vapor.api_gateway, gen.vapor.dns {
       color red
     }
@@ -477,8 +717,9 @@ views {
     include gen, gen.*, * -> gen.*, gen.* -> *, gen <-> *
     exclude gen.incidents
     include gen.cloud with { navigateTo gen_incident_migration_cloud }
+    include gen.operator with { navigateTo gen_incident_migration_operator }
     include gen.vapor with { navigateTo gen_incident_migration_vapor }
-    style gen.cloud, gen.vapor {
+    style gen.cloud, gen.operator, gen.vapor {
       color red
     }
     style element.tag = #incident-migration {
@@ -488,16 +729,59 @@ views {
   view gen_incident_migration_cloud {
     title 'Incidents / Migration / Laravel Cloud'
     description '''
-      Red: the parts that can cause a Migration incident. Click a red area to zoom in.
+      Red: the parts in Laravel Cloud that can cause a Migration incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Deploy hook output; running DDL and metadata locks in the database process list; state of the migrations table.
 
       **Where to look:** Deployment log of the hosting platform; database process list; Sentry issues in the deploy window.
 
+      ### Database (Laravel Cloud database)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access. The database page shows the connection details for a SQL client.
+
+      1. Read the output of the failing step in the deployment log: the migration and the SQL error.
+      2. A hanging deploy: `SHOW FULL PROCESSLIST;` shows the `ALTER TABLE` and the queries in state `Waiting for table metadata lock`. A long transaction or a long query on that table holds the lock. Stop that one, or stop the `ALTER TABLE`.
+      3. A migration that stopped halfway: compare the table with the migration. MySQL commits each DDL statement on its own, so part of it can be done while the `migrations` table has no row for it. Guard each step (`Schema::hasColumn`, `Schema::hasIndex`) and deploy again; do not edit the `migrations` table by hand.
+      4. A migration that cannot finish in the deploy window (a large table): move the work out of the deploy, for example to a queued job.
+      5. On Laravel Cloud the deploy commands run before the new release gets traffic: the old release keeps serving while a migration holds a lock.
+
+      ### Cloud deployment (Laravel Cloud)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      No fix steps yet. Add them under `fix: migration` for gen.cloud.deployer in notes.yml.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
+    include gen.cloud.database, gen.cloud.deployer, gen.cloud.app_compute, gen.cloud.deploy_trigger, gen.cloud.workers, gen.operator
     style gen.cloud.database, gen.cloud.deployer {
+      color red
+    }
+    style element.tag = #incident-migration {
+      color red
+    }
+  }
+  view gen_incident_migration_operator {
+    title 'Incidents / Migration / People with database access'
+    description '''
+      Red: the parts in People with database access that can cause a Migration incident, and what they talk to. The steps to fix each part are below.
+
+      **Check first:** Deploy hook output; running DDL and metadata locks in the database process list; state of the migrations table.
+
+      **Where to look:** Deployment log of the hosting platform; database process list; Sentry issues in the deploy window.
+
+      ### People with database access
+
+      **Access:** There is no single place: ask the team who holds credentials for the database. The logs of the database show who ran what when they are on: the general or audit log on MySQL, the logs and Performance Insights in the AWS console on RDS.
+
+      1. A schema change that no deploy made: compare the `migrations` table (the `batch` and the order) with the deployment log, and the tables with the migrations. A row with no deploy, or a column with no migration, points to `php artisan migrate` or DDL run by hand.
+      2. Ask the team who ran it, and on which environment. A command run from a laptop with the wrong environment settings changes the wrong database.
+      3. Bring the schema and the `migrations` table back in line with a new, guarded migration (`Schema::hasColumn`, `Schema::hasIndex`) that the next deploy runs. Do not edit the `migrations` table by hand.
+
+      Back to [[view:gen_incidents]]
+    '''
+    include gen.operator, gen.cloud.database, gen.vapor.database
+    style gen.operator {
       color red
     }
     style element.tag = #incident-migration {
@@ -507,15 +791,39 @@ views {
   view gen_incident_migration_vapor {
     title 'Incidents / Migration / AWS via Vapor'
     description '''
-      Red: the parts that can cause a Migration incident. Click a red area to zoom in.
+      Red: the parts in AWS via Vapor that can cause a Migration incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Deploy hook output; running DDL and metadata locks in the database process list; state of the migrations table.
 
       **Where to look:** Deployment log of the hosting platform; database process list; Sentry issues in the deploy window.
 
+      ### CLI function (AWS Lambda)
+
+      **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      No fix steps yet. Add them under `fix: migration` for gen.vapor.cli_lambda in notes.yml.
+
+      ### Database (AWS RDS)
+
+      **Per environment:** production: production-aurora · staging: staging-db
+
+      **Note:** Aurora MySQL 8 in eu-west-1. Snapshots every night, kept 7 days.
+
+      **Access:** Ask the platform team for the read-only AWS role. The database password is in the team vault.
+
+      **Links:** [RDS console](https://eu-west-1.console.aws.amazon.com/rds/home?region=eu-west-1#databases:) · [Database runbook](https://example.com/wiki/database-runbook)
+
+      1. Read the output of the failing step in the deployment log: the migration and the SQL error.
+      2. A hanging deploy: `SHOW FULL PROCESSLIST;` shows the `ALTER TABLE` and the queries in state `Waiting for table metadata lock`. A long transaction or a long query on that table holds the lock. Stop that one, or stop the `ALTER TABLE`.
+      3. A migration that stopped halfway: compare the table with the migration. MySQL commits each DDL statement on its own, so part of it can be done while the `migrations` table has no row for it. Guard each step (`Schema::hasColumn`, `Schema::hasIndex`) and deploy again; do not edit the `migrations` table by hand.
+      4. A migration that cannot finish in the deploy window (a large table): move the work out of the deploy, for example to a queued job.
+      5. On Vapor the deploy hooks run in the CLI function, so its `cli-timeout` in vapor.yml caps a migration. On RDS MySQL, stop a statement with `CALL mysql.rds_kill(<id>);`.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
+    include gen.vapor.cli_lambda, gen.vapor.database, gen.app, gen.app.scheduler, gen.operator, gen.vapor.deployer, gen.vapor.http_lambda, gen.vapor.queue_lambda, gen.vapor.scheduler, gen.vapor.sqs
     style gen.vapor.cli_lambda, gen.vapor.database {
       color red
     }
@@ -548,15 +856,32 @@ views {
   view gen_incident_queue_cloud {
     title 'Incidents / Queue / Laravel Cloud'
     description '''
-      Red: the parts that can cause a Queue incident. Click a red area to zoom in.
+      Red: the parts in Laravel Cloud that can cause a Queue incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Queue depth and age of the oldest message; failed jobs; queue timeout compared to the visibility timeout; worker concurrency.
 
       **Where to look:** Queue metrics in the hosting dashboard; failed_jobs table; Sentry issues of jobs.
 
+      ### Queue (Queue connection of the environment)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. Compare the size of the queue and the age of the oldest job with the start of the incident.
+      2. A growing backlog has its cause in the queue workers: see their queue steps.
+
+      ### Queue workers (Laravel Cloud worker processes)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. Open the environment in the Laravel Cloud dashboard: the queue workers show their processes and logs.
+      2. A queue that never empties: check that a worker listens on it. A job dispatched to a queue without a worker waits forever.
+      3. Too slow: add worker processes or replicas. Mind the database: each extra process opens its own connection.
+      4. Failed jobs: run `php artisan queue:failed` in the Commands tab of the environment, and `queue:retry <id>` after the fix.
+      5. A job that runs twice: it ran longer than the `retry_after` of the queue connection, so the queue delivered it again. Keep the job `timeout` below `retry_after`.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
+    include gen.cloud.queue, gen.cloud.workers, gen.app, gen.cloud.app_compute, gen.cloud.cache, gen.cloud.database, gen.cloud.scheduler
     style gen.cloud.queue, gen.cloud.workers {
       color red
     }
@@ -567,15 +892,48 @@ views {
   view gen_incident_queue_vapor {
     title 'Incidents / Queue / AWS via Vapor'
     description '''
-      Red: the parts that can cause a Queue incident. Click a red area to zoom in.
+      Red: the parts in AWS via Vapor that can cause a Queue incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Queue depth and age of the oldest message; failed jobs; queue timeout compared to the visibility timeout; worker concurrency.
 
       **Where to look:** Queue metrics in the hosting dashboard; failed_jobs table; Sentry issues of jobs.
 
+      ### Queue function (AWS Lambda)
+
+      **Per environment:** production: vapor-sample-production-queue · staging: vapor-sample-staging-queue
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. Open the queue in the AWS console (SQS → Queues). ApproximateNumberOfMessagesVisible is the backlog, ApproximateAgeOfOldestMessage is how long the oldest job waits. In the Monitoring tab of the Queue function, Throttles above zero means it cannot take more jobs.
+      2. A queue that never empties: check that `queues:` in vapor.yml lists it. Vapor only runs the queues that vapor.yml lists, so a job dispatched to another queue waits forever.
+      3. Too slow: raise `queue-concurrency` in vapor.yml. Mind the database: each extra container opens its own connection.
+      4. Failed jobs: `vapor command <environment> --command="queue:failed"` lists them, `queue:retry <id>` runs one again after the fix.
+      5. A job that runs twice: it ran longer than `queue-timeout`, so SQS delivered it again. Raise `queue-timeout`, or split the job.
+
+      ### SQS (AWS SQS)
+
+      **Per environment:** production: production_default, production_mail · staging: staging_default, staging_mail
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. SQS → Queues in the AWS console: compare ApproximateNumberOfMessagesVisible and ApproximateAgeOfOldestMessage with the start of the incident. A dead-letter queue, when there is one, holds the messages that failed too often.
+      2. A growing backlog has its cause in the Queue function: see its queue steps.
+
+      ### default (AWS SQS)
+
+      **Per environment:** production: production_default · staging: staging_default
+
+      No fix steps yet. Add them under `fix: queue` for gen.vapor.sqs.default in notes.yml.
+
+      ### mail (AWS SQS)
+
+      **Per environment:** production: production_mail · staging: staging_mail
+
+      No fix steps yet. Add them under `fix: queue` for gen.vapor.sqs.mail in notes.yml.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
+    include gen.vapor.queue_lambda, gen.vapor.sqs, gen.app, gen.vapor.cache, gen.vapor.cli_lambda, gen.vapor.database, gen.vapor.dynamodb, gen.vapor.http_lambda, gen.vapor.s3
     style gen.vapor.queue_lambda, gen.vapor.sqs {
       color red
     }
@@ -609,15 +967,33 @@ views {
   view gen_incident_scheduler_app {
     title 'Incidents / Scheduler / Laravel app'
     description '''
-      Red: the parts that can cause a Scheduler incident. Click a red area to zoom in.
+      Red: the parts in Laravel app that can cause a Scheduler incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** schedule:list; overlap and single-server settings of the task; CLI timeout; scheduler logs.
 
       **Where to look:** CLI function or scheduler logs; Sentry issues of commands.
 
+      ### Scheduled tasks
+
+      **Access:** The schedule of the app (`routes/console.php` or the console kernel). `vapor command <environment> --command="schedule:list"` shows every task and its next run.
+
+      No fix steps yet. Add them under `fix: scheduler` for gen.app.scheduler in notes.yml.
+
+      ### model:prune
+
+      **Access:** The task `model:prune` in the schedule of the app (`routes/console.php` or the console kernel). `vapor command <environment> --command="schedule:list"` shows when it runs next. When the task is an artisan command that did not run and is safe to run twice, run it once by hand: `vapor command <environment> --command="model:prune"`.
+
+      No fix steps yet. Add them under `fix: scheduler` for gen.app.scheduler.model_prune in notes.yml.
+
+      ### reports:send
+
+      **Access:** The task `reports:send` in the schedule of the app (`routes/console.php` or the console kernel). `vapor command <environment> --command="schedule:list"` shows when it runs next. When the task is an artisan command that did not run and is safe to run twice, run it once by hand: `vapor command <environment> --command="reports:send"`.
+
+      No fix steps yet. Add them under `fix: scheduler` for gen.app.scheduler.reports_send in notes.yml.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.app, gen.app.*, * -> gen.app.*, gen.app.* -> *, gen.app <-> *
+    include gen.app.scheduler, gen.cloud.scheduler, gen.vapor.cli_lambda
     style gen.app.scheduler {
       color red
     }
@@ -628,15 +1004,23 @@ views {
   view gen_incident_scheduler_cloud {
     title 'Incidents / Scheduler / Laravel Cloud'
     description '''
-      Red: the parts that can cause a Scheduler incident. Click a red area to zoom in.
+      Red: the parts in Laravel Cloud that can cause a Scheduler incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** schedule:list; overlap and single-server settings of the task; CLI timeout; scheduler logs.
 
       **Where to look:** CLI function or scheduler logs; Sentry issues of commands.
 
+      ### Scheduler (Laravel Cloud scheduler)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. Check in the dashboard that the scheduler is on for the environment. Run `php artisan schedule:list` in the Commands tab for the tasks and their next run.
+      2. A task that did not run: an earlier task ran too long, or `withoutOverlapping()` holds a lock that a crashed run left behind. It expires after its expiry time.
+      3. A task that ran twice: use `onOneServer()` with a cache store that all replicas share.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
+    include gen.cloud.scheduler, gen.app.scheduler, gen.cloud.queue
     style gen.cloud.scheduler {
       color red
     }
@@ -647,15 +1031,32 @@ views {
   view gen_incident_scheduler_vapor {
     title 'Incidents / Scheduler / AWS via Vapor'
     description '''
-      Red: the parts that can cause a Scheduler incident. Click a red area to zoom in.
+      Red: the parts in AWS via Vapor that can cause a Scheduler incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** schedule:list; overlap and single-server settings of the task; CLI timeout; scheduler logs.
 
       **Where to look:** CLI function or scheduler logs; Sentry issues of commands.
 
+      ### CLI function (AWS Lambda)
+
+      **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. `vapor command <environment> --command="schedule:list"` shows the tasks and their next run. The CloudWatch log of the CLI function shows each `schedule:run`.
+      2. A task that did not run: an earlier task in the same minute ran longer than `cli-timeout`, or `withoutOverlapping()` holds a lock that a crashed run left behind. The lock lives in the cache store, and expires after its expiry time.
+      3. A task that ran twice: use `onOneServer()`, and a cache store that all containers share (DynamoDB or Redis, not `array` or `file`).
+
+      ### Scheduler (AWS EventBridge)
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. In the AWS console, EventBridge → Rules: the rule of the environment must be enabled. `scheduler: false` in vapor.yml turns it off.
+      2. When the rule fires but tasks do not run, the cause is in the CLI function: see its scheduler steps.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
+    include gen.vapor.cli_lambda, gen.vapor.scheduler, gen.app, gen.app.scheduler, gen.vapor.database, gen.vapor.deployer, gen.vapor.sqs
     style gen.vapor.cli_lambda, gen.vapor.scheduler {
       color red
     }
@@ -689,15 +1090,33 @@ views {
   view gen_incident_storage_app {
     title 'Incidents / Storage and CDN / Laravel app'
     description '''
-      Red: the parts that can cause a Storage and CDN incident. Click a red area to zoom in.
+      Red: the parts in Laravel app that can cause a Storage and CDN incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Bucket and disk configuration; asset URL and CDN cache; bucket permissions and CORS rules.
 
       **Where to look:** Object storage console; CDN logs; browser network tab; Sentry.
 
+      ### Filesystem disks
+
+      **Access:** The disks in `config/filesystems.php`. Their settings name the bucket, container or path; the credentials come from the environment settings of the app.
+
+      No fix steps yet. Add them under `fix: storage` for gen.app.disks in notes.yml.
+
+      ### elastic-file-system (Mounted filesystem)
+
+      **Access:** The disk `elastic-file-system` in `config/filesystems.php`. Its settings name the bucket, container or path; the credentials come from the environment settings of the app.
+
+      No fix steps yet. Add them under `fix: storage` for gen.app.disks.elastic-file-system in notes.yml.
+
+      ### exports (S3)
+
+      **Access:** The disk `exports` in `config/filesystems.php`. Its settings name the bucket, container or path; the credentials come from the environment settings of the app.
+
+      No fix steps yet. Add them under `fix: storage` for gen.app.disks.exports in notes.yml.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.app, gen.app.*, * -> gen.app.*, gen.app.* -> *, gen.app <-> *
+    include gen.app.disks
     style gen.app.disks {
       color red
     }
@@ -708,15 +1127,22 @@ views {
   view gen_incident_storage_cloud {
     title 'Incidents / Storage and CDN / Laravel Cloud'
     description '''
-      Red: the parts that can cause a Storage and CDN incident. Click a red area to zoom in.
+      Red: the parts in Laravel Cloud that can cause a Storage and CDN incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Bucket and disk configuration; asset URL and CDN cache; bucket permissions and CORS rules.
 
       **Where to look:** Object storage console; CDN logs; browser network tab; Sentry.
 
+      ### Object storage (Laravel Cloud bucket)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. Open the bucket in the Laravel Cloud dashboard. Check that the file exists under the path that the app asks for.
+      2. 403 on download: the file is private, so the app must sign the URL. 403 on upload from the browser: the CORS rules must allow the domain of the app.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
+    include gen.cloud.bucket, gen.cloud.app_compute
     style gen.cloud.bucket {
       color red
     }
@@ -727,15 +1153,38 @@ views {
   view gen_incident_storage_vapor {
     title 'Incidents / Storage and CDN / AWS via Vapor'
     description '''
-      Red: the parts that can cause a Storage and CDN incident. Click a red area to zoom in.
+      Red: the parts in AWS via Vapor that can cause a Storage and CDN incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Bucket and disk configuration; asset URL and CDN cache; bucket permissions and CORS rules.
 
       **Where to look:** Object storage console; CDN logs; browser network tab; Sentry.
 
+      ### Asset bucket (AWS S3)
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. 404 on assets right after a deploy: the asset upload step of the deployment failed, or a page still links to the assets of the old release. Check the deployment in the Vapor dashboard.
+      2. The asset URL comes from `ASSET_URL`, which Vapor sets per release: do not hard-code it.
+
+      ### CloudFront (AWS CloudFront)
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. CloudFront serves an old file: the file kept its name, so the CDN cache still holds it. Use versioned names (the build tool does this), or create an invalidation in the AWS console.
+      2. CORS errors on fonts or scripts: the response of the asset must allow the domain of the app.
+
+      ### Storage bucket (AWS S3)
+
+      **Per environment:** production: sample-production-storage
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. Open the bucket in the AWS console (S3). Check that the file exists under the path that the app asks for.
+      2. 403 on upload from the browser: the CORS rules of the bucket must allow the domain of the app. 403 on download: the file is private, so the app must sign the URL.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
+    include gen.vapor.assets, gen.vapor.cloudfront, gen.vapor.s3, gen.vapor.deployer, gen.vapor.dns, gen.vapor.http_lambda, gen.vapor.queue_lambda
     style gen.vapor.assets, gen.vapor.cloudfront, gen.vapor.s3 {
       color red
     }
@@ -768,15 +1217,36 @@ views {
   view gen_incident_timeout_cloud {
     title 'Incidents / Timeout / Laravel Cloud'
     description '''
-      Red: the parts that can cause a Timeout incident. Click a red area to zoom in.
+      Red: the parts in Laravel Cloud that can cause a Timeout incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Timeout settings per entry point (HTTP, queue, CLI); slow queries or outbound calls in the trace.
 
       **Where to look:** Sentry performance traces; function or instance logs; hosting dashboard.
 
+      ### App compute (Laravel Cloud app cluster)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. Find the slow request in the Sentry performance traces and the logs of the environment.
+      2. Make it faster, or move the work to a queued job. Give every outbound HTTP call a timeout.
+
+      ### Edge network (Laravel Cloud edge)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. The edge returns a 504 when the app does not answer in time. Find the slow request in the Sentry performance traces: a slow query, an outbound call without a timeout, or a large export.
+      2. Move work that can take longer to a queued job, and let the page poll for the result.
+
+      ### Queue workers (Laravel Cloud worker processes)
+
+      **Access:** Laravel Cloud dashboard → the organization → the application → the environment. Ask an owner of the organization for access.
+
+      1. A job stops at its `timeout` (the job class or the worker setting). Keep it below the `retry_after` of the queue connection, or the job runs twice.
+      2. Split long work into smaller jobs.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.cloud, gen.cloud.*, * -> gen.cloud.*, gen.cloud.* -> *, gen.cloud <-> *
+    include gen.cloud.app_compute, gen.cloud.edge, gen.cloud.workers, gen.app, gen.app.http, gen.cloud.bucket, gen.cloud.cache, gen.cloud.database, gen.cloud.deployer, gen.cloud.queue, gen.vapor.dns
     style gen.cloud.app_compute, gen.cloud.edge, gen.cloud.workers {
       color red
     }
@@ -787,15 +1257,50 @@ views {
   view gen_incident_timeout_vapor {
     title 'Incidents / Timeout / AWS via Vapor'
     description '''
-      Red: the parts that can cause a Timeout incident. Click a red area to zoom in.
+      Red: the parts in AWS via Vapor that can cause a Timeout incident, and what they talk to. The steps to fix each part are below.
 
       **Check first:** Timeout settings per entry point (HTTP, queue, CLI); slow queries or outbound calls in the trace.
 
       **Where to look:** Sentry performance traces; function or instance logs; hosting dashboard.
 
+      ### API Gateway (AWS API Gateway)
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. API Gateway stops waiting for the HTTP function after 29 seconds (REST API) or 30 seconds (HTTP API) and returns a 504, whatever `timeout` in vapor.yml says. In CloudWatch, an IntegrationLatency close to that limit confirms it.
+      2. Find the slow request in the Sentry performance traces: a slow query, an outbound call without a timeout, or a large export.
+      3. Move work that can take longer to a queued job, and let the page poll for the result. Give every outbound HTTP call a timeout below the gateway limit.
+
+      ### CLI function (AWS Lambda)
+
+      **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. Commands, scheduled tasks and deploy hooks stop at `cli-timeout` in vapor.yml (at most 15 minutes).
+      2. Move long work out of the command into queued jobs, or raise `cli-timeout`.
+
+      ### HTTP function (AWS Lambda)
+
+      **Per environment:** production: vapor-sample-production · staging: vapor-sample-staging
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. The HTTP function stops at `timeout` in vapor.yml, and API Gateway stops waiting after 29 or 30 seconds: a longer timeout on the function does not help a web request.
+      2. Find the slow part in the Sentry performance traces, then move it to a queued job or make it faster.
+
+      ### Queue function (AWS Lambda)
+
+      **Per environment:** production: vapor-sample-production-queue · staging: vapor-sample-staging-queue
+
+      **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      1. A job stops at `queue-timeout` in vapor.yml (at most 15 minutes, the Lambda limit), and SQS then delivers it again.
+      2. Raise `queue-timeout` and the `timeout` of the job class together, or split the work into smaller jobs.
+
       Back to [[view:gen_incidents]]
     '''
-    include gen.vapor, gen.vapor.*, * -> gen.vapor.*, gen.vapor.* -> *, gen.vapor <-> *
+    include gen.vapor.api_gateway, gen.vapor.cli_lambda, gen.vapor.http_lambda, gen.vapor.queue_lambda, gen.app, gen.app.http, gen.app.scheduler, gen.vapor.cache, gen.vapor.database, gen.vapor.deployer, gen.vapor.dns, gen.vapor.dynamodb, gen.vapor.s3, gen.vapor.scheduler, gen.vapor.sqs
     style gen.vapor.api_gateway, gen.vapor.cli_lambda, gen.vapor.http_lambda, gen.vapor.queue_lambda {
       color red
     }

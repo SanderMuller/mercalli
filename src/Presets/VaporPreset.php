@@ -45,6 +45,18 @@ final readonly class VaporPreset implements Preset
     }
 
     #[Override]
+    public function artisan(string $command): string
+    {
+        return "`vapor command <environment> --command=\"{$command}\"`";
+    }
+
+    #[Override]
+    public function migrationRunnerId(): string
+    {
+        return self::ID . '.cli_lambda';
+    }
+
+    #[Override]
     public function databaseId(): string
     {
         return self::ID . '.database';
@@ -93,7 +105,8 @@ final readonly class VaporPreset implements Preset
         ];
 
         foreach ($elements as $element) {
-            $builder->element($element, $origin);
+            $access = VaporFixSteps::access($element->name());
+            $builder->element($element->withFixes(VaporFixSteps::for($element->name()))->withMetadata($access === '' ? [] : ['access' => $access]), $origin);
         }
 
         $builder

@@ -86,7 +86,7 @@ final class CloudSourceTest extends TestCase
         $this->command('mercalli:generate')->assertSuccessful();
 
         Process::assertNothingRan();
-        $this->assertStringNotContainsString('metadata', $this->generated('cloud.c4'));
+        $this->assertStringNotContainsString("cluster '", $this->generated('cloud.c4'));
     }
 
     public function test_switched_on_but_not_installed_is_reported(): void

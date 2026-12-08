@@ -32,6 +32,7 @@ return [
         'routes' => true,
         'schedule' => true,
         'disks' => true,
+        'migrations' => true,
         'events' => true,
         'integrations' => true,
         'brain' => false,
@@ -93,4 +94,12 @@ return [
     | Output directory of mercalli:build (a single offline HTML file).
     */
     'build_path' => base_path('build/architecture'),
+
+    /*
+    | Where the team opens the viewer. Triage then links each view in full, so a person or an AI
+    | assistant can open it directly. For the mercalli:build output, end with `map.html#`, for
+    | example https://architecture.example.com/map.html#. Null links to the mercalli:build output
+    | (file://…/map.html#) when it exists, else gives paths such as /view/gen_incidents/.
+    */
+    'viewer_url' => null,
 ];

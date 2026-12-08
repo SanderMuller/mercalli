@@ -21,6 +21,16 @@ final class ScheduleSourceTest extends TestCase
             ->assertSuccessful();
     }
 
+    public function test_a_task_tells_how_to_run_it_on_the_hosting_platform(): void
+    {
+        config()->set('mercalli.hosting.primary', 'vapor');
+        resolve(Schedule::class)->command('reports:send')->daily();
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertMatchesRegularExpression('/run it once by hand: `vapor command <environment> --command=\\\\?"reports:send/', $this->generated('app.c4'));
+    }
+
     public function test_tasks_are_children_of_the_scheduler_with_their_frequency_and_no_arguments(): void
     {
         $schedule = resolve(Schedule::class);

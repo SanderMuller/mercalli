@@ -7,6 +7,7 @@ use SanderMuller\Mercalli\Model\Architecture;
 use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Flow;
 use SanderMuller\Mercalli\Model\Id;
+use SanderMuller\Mercalli\Model\Relation;
 
 /**
  * Writes the catalog into the model: one `incidentCategory` element per category, with the
@@ -32,14 +33,35 @@ final class IncidentElements
             throw new InvalidModel("'" . self::CONTAINER . "' is reserved for the incident catalog.");
         }
 
-        $elements = [self::CONTAINER => new Element(self::CONTAINER, 'container', self::TITLE, 'Pick the category whose symptoms match. Its view shows the parts that can cause it in red.')];
+        $elements = [self::CONTAINER => new Element(self::CONTAINER, 'container', self::TITLE, 'Open this when something is broken: pick the symptom, see the parts that can cause it in red, and how to fix them.')];
+        $relations = [];
 
         foreach ($architecture->incidents->categories as $category) {
             $element = self::category($architecture, $category);
             $elements[$element->id] = $element;
+            $relations = [...$relations, ...self::causes($architecture, $category, $element->id)];
         }
 
-        return $architecture->withElements($elements);
+        return $architecture->withElements($elements)->withRelations($relations);
+    }
+
+    /**
+     * A relation from the category to each part that can cause it, so that the relationship
+     * browser of a category lists those parts.
+     *
+     * @return list<Relation>
+     */
+    private static function causes(Architecture $architecture, IncidentCategory $category, string $categoryId): array
+    {
+        $relations = [];
+
+        foreach ($architecture->elements as $element) {
+            if (in_array($category->tag(), $element->tags, true)) {
+                $relations[] = new Relation($categoryId, $element->id, 'can be caused by');
+            }
+        }
+
+        return $relations;
     }
 
     private static function category(Architecture $architecture, IncidentCategory $category): Element

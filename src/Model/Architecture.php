@@ -33,6 +33,14 @@ final readonly class Architecture
         return new self($all, $this->relations, $this->flows, $this->environments, $this->platforms, $this->incidents);
     }
 
+    /**
+     * @param  list<Relation>  $relations
+     */
+    public function withRelations(array $relations): self
+    {
+        return new self([...$this->elements], [...$this->relations, ...$relations], $this->flows, $this->environments, $this->platforms, $this->incidents);
+    }
+
     public function root(): Element
     {
         return $this->elements[Id::ROOT];

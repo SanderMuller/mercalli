@@ -81,6 +81,12 @@ elements inside `gen`: `mercalli:validate` rejects them. Add new kinds and tags 
 
 Then run `php artisan mercalli:validate` and fix every error in the hand-written file.
 
+Offer `architecture/notes.yml` for what the team knows about a generated part: a `note`, how to get
+`access`, `links` to documentation, and the app's own `fix` steps per incident category. Keys are
+generated element IDs (`gen.vapor.database`). Ask the user for the facts; never copy secrets into it
+(name the vault, not the password). `mercalli:generate` stops when an entry names an element that is
+not in the model.
+
 ## Step 5 — MCP registration (opt-in)
 
 Ask: "Register the MCP servers for this model in `.mcp.json`?" On yes, run

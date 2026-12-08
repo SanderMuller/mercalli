@@ -29,7 +29,7 @@ final class IncidentCatalogOutputTest extends TestCase
         $this->assertStringContainsString("description 'Symptoms: Deploy fails or hangs in the migrate hook, lock wait timeout exceeded during deploy", $incidents);
         $this->assertStringContainsString("incidentTag 'incident-migration'", $incidents);
         $this->assertStringContainsString("relatedFlows 'gen_flow_vapor_deployment'", $incidents);
-        $this->assertStringContainsString("highlightViews 'gen_incident_migration, gen_incident_migration_vapor'", $incidents);
+        $this->assertStringContainsString("highlightViews 'gen_incident_migration, gen_incident_migration_operator, gen_incident_migration_vapor'", $incidents);
         $this->assertStringContainsString('exclude gen.incidents', $this->generated('gen.c4'));
     }
 
@@ -47,8 +47,21 @@ final class IncidentCatalogOutputTest extends TestCase
         $this->assertStringContainsString("view gen_incident_scheduler {\n    title 'Incidents / Scheduler / All areas'\n    description '''\n      Red: the parts that can cause a Scheduler incident.", $incidents);
         $this->assertStringContainsString("      Back to [[view:gen_incidents]]\n    '''\n    include gen, gen.*, * -> gen.*, gen.* -> *, gen <-> *\n    exclude gen.incidents\n    include gen.app with { navigateTo gen_incident_scheduler_app }\n    include gen.vapor with { navigateTo gen_incident_scheduler_vapor }\n    style gen.app, gen.vapor {", $incidents);
         $this->assertStringContainsString("view gen_incident_scheduler_app {\n    title 'Incidents / Scheduler / Laravel app'", $incidents);
-        $this->assertStringContainsString("    include gen.app, gen.app.*, * -> gen.app.*, gen.app.* -> *, gen.app <-> *\n    style gen.app.scheduler {", $incidents);
+        $this->assertMatchesRegularExpression('/view gen_incident_scheduler_app \\{.*?\\n    include gen\\.app\\.scheduler(, [\\w.]+)*\\n    style gen\\.app\\.scheduler \\{/s', $incidents);
         $this->assertStringContainsString('style element.tag = #incident-scheduler {', $incidents);
+    }
+
+    public function test_a_tagged_area_without_tagged_children_is_itself_the_red_part(): void
+    {
+        FakeSource::$contribute = static function (ArchitectureBuilder $builder): void {
+            $builder
+                ->element(new Element('gen.reports', 'system', 'Reports', tags: ['incident-scheduler']), Origin::source('fake'))
+                ->element(new Element('gen.reports.mailer', 'component', 'Mailer'), Origin::source('fake'));
+        };
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertMatchesRegularExpression('/view gen_incident_scheduler_reports \\{.*?\n    include gen\\.reports(, [\\w.]+)*\n    style gen\\.reports \\{/s', $this->generated('incidents.c4'));
     }
 
     public function test_a_category_that_spans_two_areas_gets_a_view_per_area_plus_l0(): void
@@ -102,6 +115,17 @@ final class IncidentCatalogOutputTest extends TestCase
 
         $this->assertFileDoesNotExist("{$this->generatedPath()}/incidents.c4");
         $this->assertStringNotContainsString('exclude', $this->generated('gen.c4'));
+    }
+
+    public function test_a_category_relates_to_its_parts_and_only_the_picker_shows_the_categories(): void
+    {
+        $this->command('mercalli:generate')->assertSuccessful();
+        $incidents = $this->generated('incidents.c4');
+
+        $this->assertStringContainsString("gen.incidents.database -> gen.vapor.database 'can be caused by'", $incidents);
+        $this->assertMatchesRegularExpression('/view gen_incidents of gen\\.incidents \\{\\n    title [^\\n]+\\n    description [^\\n]+\\n    include gen\\.incidents\\.ai with/', $incidents);
+        $this->assertStringContainsString("view gen_vapor of gen.vapor {\n    title 'Areas / AWS via Vapor'\n    include *\n    exclude gen.incidents, gen.incidents.*", $this->generated('vapor.c4'));
+        $this->assertStringContainsString('exclude gen.incidents -> *', $this->generated('gen.c4'));
     }
 
     public function test_a_source_cannot_take_the_incident_container_id(): void

@@ -3,6 +3,7 @@
 namespace SanderMuller\Mercalli\Tests\Feature;
 
 use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -63,6 +64,7 @@ final class LikeC4CommandsTest extends TestCase
     public function test_build_writes_a_single_offline_file(): void
     {
         $this->withNode(true);
+        $this->command('mercalli:generate')->assertSuccessful();
 
         $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])->assertSuccessful();
 
@@ -70,6 +72,40 @@ final class LikeC4CommandsTest extends TestCase
             'npx', '--yes', 'likec4@1.61.1', 'build', '--output-single-file', '--use-hash-history', '--base', './',
             '-o', "{$this->workspace}/viewer", "{$this->workspace}/architecture",
         ]);
+        $guide = (string) file_get_contents("{$this->workspace}/viewer/incident.html");
+        $this->assertStringContainsString('"views":["map.html#/view/gen_incident_database/"', $guide);
+        $this->assertStringContainsString('"steps":"1. Open the database in the AWS console', $guide);
+    }
+
+    public function test_build_refuses_a_model_that_is_not_current(): void
+    {
+        $this->withNode(true);
+
+        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])
+            ->expectsOutputToContain('Run mercalli:generate first')
+            ->assertFailed();
+
+        Process::assertNothingRan();
+    }
+
+    public function test_build_puts_a_start_page_in_front_of_the_map(): void
+    {
+        $this->withNode(true);
+        config()->set('mercalli.name', '<b>Shop</b>');
+        $this->command('mercalli:generate')->assertSuccessful();
+        File::ensureDirectoryExists("{$this->workspace}/viewer");
+        File::put("{$this->workspace}/viewer/index.html", 'the likec4 viewer');
+
+        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])->assertSuccessful();
+
+        $this->assertSame('the likec4 viewer', File::get("{$this->workspace}/viewer/map.html"));
+        $start = File::get("{$this->workspace}/viewer/index.html");
+        $this->assertStringContainsString('<h1>What do you need?</h1>', $start);
+        $this->assertStringContainsString('&lt;b&gt;Shop&lt;/b&gt;', $start);
+        $this->assertStringContainsString('<a href="incident.html#q=Database">Database</a>', $start);
+        $this->assertStringContainsString('<a href="map.html#/view/index/">', $start);
+        $this->assertStringContainsString('<a href="map.html#/view/gen_vapor/">AWS via Vapor</a>', $start);
+        $this->assertStringContainsString('<a href="map.html#/view/gen_flow_vapor_http_request/">HTTP request on Vapor</a>', $start);
     }
 
     public function test_mcp_merges_its_server_into_an_existing_mcp_json(): void

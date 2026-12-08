@@ -17,6 +17,12 @@ interface Preset
     /** The element that runs the app's HTTP requests. */
     public function computeId(): string;
 
+    /** The element that runs the migrations during a deploy. */
+    public function migrationRunnerId(): string;
+
+    /** How to run an artisan command in an environment of this platform, as Markdown. */
+    public function artisan(string $command): string;
+
     /** The element that runs queued jobs. */
     public function workerId(): string;
 

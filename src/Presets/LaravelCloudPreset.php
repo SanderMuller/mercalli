@@ -42,6 +42,18 @@ final readonly class LaravelCloudPreset implements Preset
     }
 
     #[Override]
+    public function artisan(string $command): string
+    {
+        return "`php artisan {$command}` in the Commands tab of the environment";
+    }
+
+    #[Override]
+    public function migrationRunnerId(): string
+    {
+        return self::ID . '.deployer';
+    }
+
+    #[Override]
     public function databaseId(): string
     {
         return self::ID . '.database';
@@ -87,7 +99,8 @@ final readonly class LaravelCloudPreset implements Preset
         ];
 
         foreach ($elements as $element) {
-            $builder->element($element, $origin);
+            $access = CloudFixSteps::access($element->name());
+            $builder->element($element->withFixes(CloudFixSteps::for($element->name()))->withMetadata($access === '' ? [] : ['access' => $access]), $origin);
         }
 
         $builder
