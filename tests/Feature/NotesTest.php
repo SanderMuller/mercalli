@@ -105,6 +105,56 @@ final class NotesTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_replace_shows_only_the_team_steps_for_that_category(): void
+    {
+        $this->notes(<<<'YAML'
+            gen.vapor.database:
+              fix:
+                database:
+                  replace: true
+                  steps: Fix forward. Never roll back.
+                migration: Guard each step.
+            YAML);
+
+        Artisan::call('mercalli:triage', ['symptom' => ['deadlock found'], '--json' => true]);
+        /** @var array{matches: list<array{parts: list<array{id: string, steps: string|null}>}>} $report */
+        $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        $steps = array_column($report['matches'][0]['parts'], 'steps', 'id');
+
+        $this->assertSame("**Team steps. They replace the general steps.**\n\nFix forward. Never roll back.", $steps['gen.vapor.database'] ?? null);
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $this->assertMatchesRegularExpression("/fix_migration '''\n\s*Guard each step\.\n\n\s*\*\*General steps:\*\*/", $this->generated('vapor.c4'));
+        $this->assertDoesNotMatchRegularExpression('/view gen_incident_database_vapor \{[^}]*CALL mysql\.rds_kill/s', $this->generated('incidents.c4'));
+    }
+
+    public function test_replace_on_a_part_without_general_steps_stops_the_run(): void
+    {
+        $this->notes("gen.vapor.sqs:\n  fix:\n    deploy:\n      replace: true\n      steps: Fix forward.\n");
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('entry gen.vapor.sqs: the part has no general steps to replace under deploy.')
+            ->assertFailed();
+    }
+
+    public function test_a_fix_mapping_names_the_category_in_its_errors(): void
+    {
+        $this->notes("gen.vapor.database:\n  fix:\n    database:\n      step: Typo.\n");
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('entry gen.vapor.database: fix database has unknown keys: step. Known: steps, replace.')
+            ->assertFailed();
+    }
+
+    public function test_replace_must_be_true_or_false(): void
+    {
+        $this->notes("gen.vapor.database:\n  fix:\n    database:\n      replace: yes please\n      steps: Fix forward.\n");
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain('entry gen.vapor.database: fix database: replace must be true or false.')
+            ->assertFailed();
+    }
+
     public function test_contacts_reach_the_part_and_its_child_parts_unless_a_child_names_its_own(): void
     {
         $this->notes(<<<'YAML'

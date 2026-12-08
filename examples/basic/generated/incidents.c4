@@ -628,10 +628,10 @@ views {
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
-      1. Read the failing step in the deployment of the Vapor dashboard, or in the CI log that ran `vapor deploy`: build, asset upload, hooks or activation.
-      2. Build fails: the build steps of vapor.yml (composer, npm) fail the same way on your machine with the same lock files.
-      3. The release is too large for Lambda: deploy as a Docker image (`runtime: docker` in vapor.yml), or remove files from the build.
-      4. Errors start right after the deploy: `vapor rollback <environment>` brings back the previous release. The database keeps the migrations that ran.
+      **Team steps. They replace the general steps.**
+
+      1. The team fixes forward and does not roll back: merge the fix, then deploy again.
+      2. Errors in a migration: make each step safe to run again, then deploy again.
 
       Back to [[view:gen_incidents]]
     '''

@@ -77,18 +77,27 @@ final readonly class Element
     /** The line between the app's own fix steps and the general steps of the preset. */
     public const string GENERAL_STEPS = '**General steps:**';
 
+    /** The first line of the app's own fix steps when they replace the general steps of the preset. */
+    public const string REPLACED_STEPS = '**Team steps. They replace the general steps.**';
+
     /**
-     * Notes from notes.yml: the app's own fix steps go before the general ones of the preset.
+     * Notes from notes.yml: the app's own fix steps go before the general ones of the preset, or
+     * replace them for the categories in `$replace`.
      *
      * @param  array<string, string>  $fixes
      * @param  array<string, string>  $links
+     * @param  list<string>  $replace
      */
-    public function withNotes(array $fixes, array $links): self
+    public function withNotes(array $fixes, array $links, array $replace): self
     {
         $merged = $this->fixes;
 
         foreach ($fixes as $slug => $steps) {
-            $merged[$slug] = isset($merged[$slug]) ? "{$steps}\n\n" . self::GENERAL_STEPS . "\n\n{$merged[$slug]}" : $steps;
+            $merged[$slug] = match (true) {
+                in_array($slug, $replace, true) => self::REPLACED_STEPS . "\n\n{$steps}",
+                isset($merged[$slug]) => "{$steps}\n\n" . self::GENERAL_STEPS . "\n\n{$merged[$slug]}",
+                default => $steps,
+            };
         }
 
         ksort($merged);

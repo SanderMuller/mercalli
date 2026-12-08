@@ -20,3 +20,10 @@ gen.vapor.database:
     database: |
       1. Post in the incident channel before you stop a query or scale the database.
       2. The nightly report export holds long transactions on `video_sessions` between 02:00 and 03:00 UTC.
+gen.vapor.deployer:
+  fix:
+    deploy:
+      replace: true
+      steps: |-
+        1. The team fixes forward and does not roll back: merge the fix, then deploy again.
+        2. Errors in a migration: make each step safe to run again, then deploy again.
