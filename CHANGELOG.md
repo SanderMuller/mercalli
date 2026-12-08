@@ -2,6 +2,13 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.1](https://github.com/SanderMuller/mercalli/compare/v0.1.0...v0.1.1) (2026-12-08)
+
+
+### Features
+
+* style the map by area, technology and relation kind ([#3](https://github.com/SanderMuller/mercalli/issues/3)) ([e482c45](https://github.com/SanderMuller/mercalli/commit/e482c459824c3c9ece8588a1c5b0017f33c13f25))
+
 ## v0.1.0 - 2026-12-08
 
 <!-- verified-sha: 539bf51ba6520000b2222ea78e3853c280e591f7 -->
