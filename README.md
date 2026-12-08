@@ -1,5 +1,10 @@
 # Mercalli
 
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/sandermuller/mercalli.svg?style=flat-square)](https://packagist.org/packages/sandermuller/mercalli)
+[![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/sandermuller/mercalli/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/sandermuller/mercalli/actions/workflows/run-tests.yml)
+[![Total Downloads](https://img.shields.io/packagist/dt/sandermuller/mercalli.svg?style=flat-square)](https://packagist.org/packages/sandermuller/mercalli)
+[![License](https://img.shields.io/packagist/l/sandermuller/mercalli.svg?style=flat-square)](LICENSE)
+
 Zoomable architecture map and incident triage for Laravel apps on Vapor and Laravel Cloud, built on LikeC4.
 
 ## Installation
