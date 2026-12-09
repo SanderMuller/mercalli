@@ -235,7 +235,7 @@ final class TriageTest extends TestCase
 
         try {
             $this->command('mercalli:triage', ['symptom' => ['deadlock found']])
-                ->expectsOutputToContain('file://' . realpath($build) . '/map.html#/view/gen_incident_database/')
+                ->expectsOutputToContain('file://' . implode('/', array_map(rawurlencode(...), explode('/', (string) realpath($build)))) . '/map.html#/view/gen_incident_database/')
                 ->assertSuccessful();
         } finally {
             File::deleteDirectory($build);
