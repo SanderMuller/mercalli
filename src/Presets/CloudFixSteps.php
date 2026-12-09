@@ -101,7 +101,7 @@ final class CloudFixSteps
     /**
      * @return array<string, string> incident category slug → steps for the part of the Laravel Cloud preset
      */
-    public static function for(string $part, ?QueueDashboard $queueDashboard = null): array
+    public static function for(string $part, ?QueueDashboard $queueDashboard): array
     {
         if ($part === 'database') {
             return FixSteps::cloudDatabase();

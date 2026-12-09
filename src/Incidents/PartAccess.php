@@ -7,6 +7,7 @@ use SanderMuller\Mercalli\Model\Architecture;
 use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Id;
 use SanderMuller\Mercalli\Presets\Preset;
+use SanderMuller\Mercalli\Presets\QueueDashboard;
 use SanderMuller\Mercalli\Sources\Laravel\DisksSource;
 use SanderMuller\Mercalli\Sources\Laravel\MigrationsSource;
 use SanderMuller\Mercalli\Sources\Laravel\ScheduleSource;
@@ -23,12 +24,16 @@ final readonly class PartAccess
     /** Brain groups of classes by namespace. */
     private const array CLASS_GROUPS = ['jobs', 'listeners', 'observers'];
 
-    public static function addTo(Architecture $architecture, ?Preset $primary): Architecture
+    /**
+     * @param  QueueDashboard|null  $queueDashboard  the dashboard of the app; the primary platform can refuse it
+     */
+    public static function addTo(Architecture $architecture, ?Preset $primary, ?QueueDashboard $queueDashboard): Architecture
     {
         $added = [];
+        $queueDashboard = $primary === null ? $queueDashboard : $primary->queueDashboard();
 
         foreach ($architecture->elements as $id => $element) {
-            $access = isset($element->metadata['access']) ? null : self::for($element, $primary);
+            $access = isset($element->metadata['access']) ? null : self::for($element, $primary, $queueDashboard);
 
             if ($access !== null) {
                 $added[$id] = $element->withMetadata(['access' => $access]);
@@ -38,11 +43,11 @@ final readonly class PartAccess
         return $architecture->withElements($added);
     }
 
-    private static function for(Element $element, ?Preset $primary): ?string
+    private static function for(Element $element, ?Preset $primary, ?QueueDashboard $queueDashboard): ?string
     {
         $parent = $element->parentId();
         $artisan = static fn (string $command): string => $primary?->artisan($command) ?? "`php artisan {$command}`";
-        $failedJobs = $primary?->queueDashboard()?->failedJobsStep() ?? "Failed jobs: {$artisan('queue:failed')}; after the fix, {$artisan('queue:retry <id>')}.";
+        $failedJobs = $queueDashboard?->failedJobsStep() ?? "Failed jobs: {$artisan('queue:failed')}; after the fix, {$artisan('queue:retry <id>')}.";
 
         return match (true) {
             $element->id === Generator::OPERATOR => 'There is no single place: ask the team who holds credentials for the database. The logs of the database show who ran what when they are on: the general or audit log on MySQL, the logs and Performance Insights in the AWS console on RDS.',

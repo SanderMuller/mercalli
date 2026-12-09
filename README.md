@@ -42,10 +42,11 @@ its logs in the AWS console. The guide, triage and the map show the links.
 
 The fix steps for failed jobs point to the dashboard of the app instead of a command on the server
 when the app has one, set with `mercalli.queue_dashboard`. `auto` (the default) takes
-[Queue Insights](https://github.com/SanderMuller/laravel-queue-insights) when it is installed: it
-reads failed jobs on every queue driver. Horizon sees only Redis queues, so it is never automatic.
-Vapor runs SQS and Laravel Cloud runs managed queues by default. Set `horizon` when the Laravel Cloud
-environment runs its queues on Redis with Horizon; the Vapor steps then keep the commands.
+[Queue Insights](https://github.com/SanderMuller/laravel-queue-insights) when it is installed with
+its dashboard on: it reads failed jobs on every queue driver. Horizon sees only Redis queues, so it
+is never automatic. Vapor runs SQS and Laravel Cloud runs managed queues by default. Set `horizon`
+when the app runs its queues on Redis with Horizon, on Laravel Cloud or without a hosting preset;
+the Vapor steps then keep the commands. The text of the job parts follows the primary platform.
 
 The map itself opens on **Start here**. The amber **Something is broken?** node leads to a picker per
 kind of problem, and each one shows the parts that can cause it in red.

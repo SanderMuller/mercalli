@@ -7,23 +7,19 @@ use Composer\InstalledVersions;
 use Illuminate\Contracts\Config\Repository;
 use SanderMuller\Mercalli\Exceptions\InvalidConfig;
 
-/**
- * The page in the app that lists failed jobs and retries them. With one, the fix steps send people
- * there instead of to a command on the server, which can do harm of its own during an incident.
- */
+/** The page in the app that lists failed jobs, so the fix steps need no command on the server. */
 final readonly class QueueDashboard
 {
     private const string QUEUE_INSIGHTS = 'queue-insights';
 
     private const string HORIZON = 'horizon';
 
+    /**
+     * @param  string  $path  the URL path without slashes; empty when the page is at the root
+     */
     private function __construct(private string $kind, private string $path) {}
 
     /**
-     * `auto` takes Queue Insights when the app has it: it reads failed jobs on every queue driver.
-     * Horizon is never automatic: it sees only Redis queues, Vapor runs SQS and Laravel Cloud runs
-     * managed queues by default, and the queue connection can differ per environment.
-     *
      * @param  (Closure(string): bool)|null  $isInstalled  whether the app has a Composer package
      */
     public static function fromConfig(Repository $config, ?Closure $isInstalled = null): ?self
@@ -35,10 +31,7 @@ final readonly class QueueDashboard
             null, false => null,
             self::QUEUE_INSIGHTS => self::queueInsights($config),
             self::HORIZON => self::horizon($config),
-            'auto' => match (true) {
-                $isInstalled('sandermuller/laravel-queue-insights') && $config->get('queue-insights.dashboard.enabled', true) !== false => self::queueInsights($config),
-                default => null,
-            },
+            'auto' => self::hasQueueInsightsDashboard($config, $isInstalled) ? self::queueInsights($config) : null,
             default => throw new InvalidConfig("mercalli.queue_dashboard must be 'auto', 'queue-insights', 'horizon' or null."),
         };
     }
@@ -52,8 +45,26 @@ final readonly class QueueDashboard
     public function failedJobsStep(): string
     {
         return $this->kind === self::HORIZON
-            ? "Failed jobs: the Failed Jobs page of Horizon (`/{$this->path}/failed` in the app) lists the failed jobs of the Redis queues. Retry them there after the fix, not with a command on the server."
-            : "Failed jobs: Queue Insights (`/{$this->path}` in the app) lists them. Retry one job, or a filtered set, there after the fix, not with a command on the server.";
+            ? "Failed jobs: the Failed Jobs page of Horizon (`/{$this->at('failed')}` in the app) lists the failed jobs of the Redis queues. Retry them there after the fix. Horizon removes failed jobs after some days (`trim.failed` in `config/horizon.php`): `queue:failed` still lists an older one."
+            : "Failed jobs: Queue Insights (`/{$this->at('')}` in the app) lists them. Retry one job, or a filtered set, there after the fix. The retry buttons show only when the app defines the `retryFailedJobs` gate.";
+    }
+
+    private function at(string $page): string
+    {
+        return trim("{$this->path}/{$page}", '/');
+    }
+
+    /**
+     * The same checks as Queue Insights makes before it registers its dashboard route.
+     *
+     * @param  Closure(string): bool  $isInstalled
+     */
+    private static function hasQueueInsightsDashboard(Repository $config, Closure $isInstalled): bool
+    {
+        return $isInstalled('sandermuller/laravel-queue-insights')
+            && $isInstalled('livewire/livewire')
+            && $config->get('queue-insights.enabled', true) !== false
+            && filter_var($config->get('queue-insights.dashboard.enabled', true), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== false;
     }
 
     private static function queueInsights(Repository $config): self
@@ -68,8 +79,6 @@ final readonly class QueueDashboard
 
     private static function path(mixed $path, string $default): string
     {
-        $path = is_string($path) ? trim($path, '/') : '';
-
-        return $path === '' ? $default : $path;
+        return is_string($path) && $path !== '' ? trim($path, '/') : $default;
     }
 }
