@@ -151,6 +151,10 @@ final readonly class IncidentViews
             }
         }
 
+        if (isset($element->metadata[Notes::CHANNEL])) {
+            $parts[] = "**Channels:**\n\n{$element->metadata[Notes::CHANNEL]}";
+        }
+
         if ($element->links !== []) {
             $parts[] = '**Links:** ' . implode(' · ', array_map(static fn (string $title, string $url): string => "[{$title}]({$url})", array_keys($element->links), $element->links));
         }

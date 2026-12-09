@@ -60,8 +60,19 @@ contacts:
   Hosting: [Platform on-call, Platform team lead]
   Database: [Database owner, Platform on-call]
 
+channels:
+  '#ops-alerts':
+    url: https://chat.example.com/archives/ops-alerts
+    gets: Downtime and degradation alerts of the platform.
+  '#failed-jobs':
+    url: https://chat.example.com/archives/failed-jobs
+    gets: A message per failed job.
+
 gen.vapor:
   contact: Hosting
+  channel: '#ops-alerts'
+gen.app.jobs:
+  channel: '#failed-jobs'
 gen.vapor.database:
   contact: Database
   note: Aurora MySQL 8, one writer.
@@ -76,6 +87,12 @@ gen.vapor.database:
 the owner is not reachable. A part names one area or a list of areas under `contact`. Its child parts
 take the same contacts unless they name their own, so one `contact` on `gen.vapor` covers every Vapor
 part. `contact: []` gives a part and its child parts no contacts. The guide, triage and the incident views show the contacts before the steps.
+
+`channels` names the chat channels, or other feeds, that get messages about the app: alerts, failed
+jobs, deploys. Each one has a `url` and `gets`, what messages it gets. A part names one channel or a
+list under `channel`, and its child parts get them too: unlike contacts, the channels of a part add up with those of
+its parent parts, so a channel on `gen` reaches every part. `channel: []` stops that. The guide, triage and
+the incident views list them with their link, so a responder knows where the first signal arrived.
 
 In the incident guide, `note`, `access` and `contact` show inline Markdown: `code`, **bold** and
 [links](https://example.com). `fix` steps show full Markdown, with lists and headings.
