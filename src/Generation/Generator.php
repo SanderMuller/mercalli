@@ -91,7 +91,7 @@ final readonly class Generator
         $notes = Notes::fromFile(rtrim($config->path, '/') . '/' . Notes::FILE);
         $architecture = $notes->applyTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null)));
 
-        return [PartAccess::addTo(IncidentElements::addTo($architecture), $config->primary), $absent, $notes];
+        return [PartAccess::addTo(IncidentElements::addTo($architecture), $config->primary, $config->queueDashboard), $absent, $notes];
     }
 
     /**

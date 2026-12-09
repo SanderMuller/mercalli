@@ -18,7 +18,7 @@ final readonly class LaravelCloudPreset implements Preset
 {
     private const string ID = 'gen.cloud';
 
-    public function __construct(private ?QueueDashboard $queueDashboard = null) {}
+    public function __construct(private ?QueueDashboard $queueDashboard) {}
 
     #[Override]
     public function container(): string

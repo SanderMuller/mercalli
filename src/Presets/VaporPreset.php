@@ -21,7 +21,13 @@ final readonly class VaporPreset implements Preset
 {
     private const string ID = 'gen.vapor';
 
-    public function __construct(private ?QueueDashboard $queueDashboard = null) {}
+    private ?QueueDashboard $queueDashboard;
+
+    /** Horizon sees only Redis queues, and Vapor runs SQS, so Vapor never takes Horizon. */
+    public function __construct(?QueueDashboard $queueDashboard)
+    {
+        $this->queueDashboard = $queueDashboard?->isHorizon() === true ? null : $queueDashboard;
+    }
 
     #[Override]
     public function container(): string
