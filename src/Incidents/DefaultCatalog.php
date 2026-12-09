@@ -11,7 +11,7 @@ final class DefaultCatalog
     {
         $categories = [
             new IncidentCategory(
-                'ai',
+                Category::Ai->value,
                 'AI providers',
                 'AI feature fails, 429 rate limit, quota exceeded, insufficient credits, provider timeout, overloaded, invalid API key, model not found, content filter, empty or malformed structured output, transcription or text to speech fails.',
                 'Status page and rate limits of the provider; the API key and model per environment; which provider the failing call chose at run time.',
@@ -19,7 +19,7 @@ final class DefaultCatalog
                 ['http_request', 'queue_job'],
             ),
             new IncidentCategory(
-                'database',
+                Category::Database->value,
                 'Database',
                 'SQLSTATE errors, too many connections, lock wait timeout exceeded, deadlock found, slow queries, requests that wait on the database, data changed overnight or without a deploy by a manual query or data fix.',
                 'Connections, CPU and slow queries of the database; recent deploys that changed queries or indexes; manual queries or data fixes in the incident window.',
@@ -27,7 +27,7 @@ final class DefaultCatalog
                 ['http_request', 'queue_job'],
             ),
             new IncidentCategory(
-                'migration',
+                Category::Migration->value,
                 'Migration',
                 'Deploy fails or hangs in the migrate hook, lock wait timeout exceeded during deploy, metadata lock on a table, duplicate column name on a retried migration, schema differs from the migrations, a migration ran by hand outside a deploy.',
                 'Deploy hook output; running DDL and metadata locks in the database process list; state of the migrations table.',
@@ -35,7 +35,7 @@ final class DefaultCatalog
                 ['deployment'],
             ),
             new IncidentCategory(
-                'deploy',
+                Category::Deploy->value,
                 'Deploy',
                 'Deploy fails, build fails, asset upload fails, deploy hook fails, new release not active, errors start right after a deploy.',
                 'Deployment log and the failing step; the hooks that ran; differences between the old and new release.',
@@ -43,7 +43,7 @@ final class DefaultCatalog
                 ['deployment'],
             ),
             new IncidentCategory(
-                'compute',
+                Category::Compute->value,
                 'Compute',
                 'Function or instance errors, out of memory, cold starts, 502 and 503 responses, throttling, concurrency limit reached.',
                 'Memory and concurrency settings; error rate and duration per function or instance; recent traffic peaks.',
@@ -51,7 +51,7 @@ final class DefaultCatalog
                 ['http_request', 'queue_job', 'scheduler'],
             ),
             new IncidentCategory(
-                'queue',
+                Category::Queue->value,
                 'Queue',
                 'Jobs pile up, queue backlog grows, jobs fail or time out, jobs run twice, failed jobs table grows.',
                 'Queue depth and age of the oldest message; failed jobs; queue timeout compared to the visibility timeout; worker concurrency.',
@@ -59,7 +59,7 @@ final class DefaultCatalog
                 ['queue_job'],
             ),
             new IncidentCategory(
-                'scheduler',
+                Category::Scheduler->value,
                 'Scheduler',
                 'Scheduled task did not run, ran twice or overlapped, schedule:run fails or times out, data changed overnight by a nightly task.',
                 'schedule:list; overlap and single-server settings of the task; CLI timeout; scheduler logs.',
@@ -67,7 +67,7 @@ final class DefaultCatalog
                 ['scheduler'],
             ),
             new IncidentCategory(
-                'cache',
+                Category::Cache->value,
                 'Cache',
                 'Cache misses, stale data, cache connection errors, lock errors, sessions lost.',
                 'Cache store health and memory; cache keys and TTLs that the change touched; lock usage.',
@@ -75,7 +75,7 @@ final class DefaultCatalog
                 ['http_request'],
             ),
             new IncidentCategory(
-                'storage',
+                Category::Storage->value,
                 'Storage and CDN',
                 'Files or assets missing, 403 or 404 on assets, upload fails, CDN serves an old version, CORS errors.',
                 'Bucket and disk configuration; asset URL and CDN cache; bucket permissions and CORS rules.',
@@ -83,7 +83,7 @@ final class DefaultCatalog
                 ['http_request', 'deployment'],
             ),
             new IncidentCategory(
-                'timeout',
+                Category::Timeout->value,
                 'Timeout',
                 'Gateway timeout, 504, task timed out, maximum execution time exceeded, request or job stops halfway, page or spinner keeps loading.',
                 'Timeout settings per entry point (HTTP, queue, CLI); slow queries or outbound calls in the trace.',
@@ -94,7 +94,7 @@ final class DefaultCatalog
 
         if ($hasFailover) {
             $categories[] = new IncidentCategory(
-                'failover',
+                Category::Failover->value,
                 'Failover',
                 'Primary hosting down, traffic switch to the secondary hosting, secondary environment out of date or without data.',
                 'Status of the primary platform; DNS and traffic switch; release and data state on the secondary platform.',

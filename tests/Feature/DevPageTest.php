@@ -3,6 +3,8 @@
 namespace SanderMuller\Mercalli\Tests\Feature;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use SanderMuller\Mercalli\Incidents\Category;
+use SanderMuller\Mercalli\Incidents\DefaultCatalog;
 use SanderMuller\Mercalli\Tests\TestCase;
 
 final class DevPageTest extends TestCase
@@ -18,7 +20,7 @@ final class DevPageTest extends TestCase
     {
         config()->set('mercalli.dev_page', [
             'url' => 'https://app.example.com/dev',
-            'shows' => ['deploy' => '  the release and commit that run ', 'cache' => 'the Redis memory.'],
+            'shows' => [Category::Deploy->value => '  the release and commit that run ', Category::Cache->value => 'the Redis memory.'],
         ]);
 
         $this->command('mercalli:generate')->assertSuccessful();
@@ -31,7 +33,7 @@ final class DevPageTest extends TestCase
 
     public function test_triage_names_the_dev_page(): void
     {
-        config()->set('mercalli.dev_page', ['url' => '/dev', 'shows' => ['deploy' => 'the release that runs']]);
+        config()->set('mercalli.dev_page', ['url' => '/dev', 'shows' => [Category::Deploy->value => 'the release that runs']]);
         $this->command('mercalli:generate')->assertSuccessful();
 
         $this->command('mercalli:triage', ['symptom' => ['deploy', 'hook', 'fails']])
@@ -52,7 +54,7 @@ final class DevPageTest extends TestCase
     #[DataProvider('validUrls')]
     public function test_the_url_can_be_a_full_url_or_a_path(string $url): void
     {
-        config()->set('mercalli.dev_page', ['url' => $url, 'shows' => ['deploy' => 'the release that runs']]);
+        config()->set('mercalli.dev_page', ['url' => $url, 'shows' => [Category::Deploy->value => 'the release that runs']]);
 
         $this->command('mercalli:generate')->assertSuccessful();
 
@@ -61,13 +63,13 @@ final class DevPageTest extends TestCase
 
     public function test_it_can_show_a_category_of_the_app_but_not_a_removed_one(): void
     {
-        config()->set('mercalli.incidents', ['sso' => ['title' => 'SSO', 'symptoms' => 'SAML login fails.'], 'cache' => false]);
+        config()->set('mercalli.incidents', ['sso' => ['title' => 'SSO', 'symptoms' => 'SAML login fails.'], Category::Cache->value => false]);
         config()->set('mercalli.dev_page', ['url' => '/dev', 'shows' => ['sso' => 'the SAML certificate dates']]);
 
         $this->command('mercalli:generate')->assertSuccessful();
         $this->assertStringContainsString('The dev page (/dev): the SAML certificate dates.', $this->generated('incidents.c4'));
 
-        config()->set('mercalli.dev_page.shows', ['cache' => 'the Redis memory']);
+        config()->set('mercalli.dev_page.shows', [Category::Cache->value => 'the Redis memory']);
 
         $this->command('mercalli:generate')
             ->expectsOutputToContain('mercalli.dev_page.shows has unknown incident categories: cache.')
@@ -80,9 +82,9 @@ final class DevPageTest extends TestCase
     public static function invalid(): iterable
     {
         yield 'not an array' => ['/dev', 'mercalli.dev_page must be an array with url and shows, or null.'];
-        yield 'a url without a scheme' => [['url' => 'app.example.com/dev', 'shows' => ['deploy' => 'x']], 'mercalli.dev_page.url must be an http or https URL, or a path that starts with /.'];
-        yield 'a protocol-relative URL' => [['url' => '//other.example.com/dev', 'shows' => ['deploy' => 'x']], 'mercalli.dev_page.url must be an http or https URL'];
-        yield 'a url that is not text' => [['url' => 42, 'shows' => ['deploy' => 'x']], 'mercalli.dev_page.url must be an http or https URL'];
+        yield 'a url without a scheme' => [['url' => 'app.example.com/dev', 'shows' => [Category::Deploy->value => 'x']], 'mercalli.dev_page.url must be an http or https URL, or a path that starts with /.'];
+        yield 'a protocol-relative URL' => [['url' => '//other.example.com/dev', 'shows' => [Category::Deploy->value => 'x']], 'mercalli.dev_page.url must be an http or https URL'];
+        yield 'a url that is not text' => [['url' => 42, 'shows' => [Category::Deploy->value => 'x']], 'mercalli.dev_page.url must be an http or https URL'];
         yield 'a typo in a key' => [['link' => '/dev'], 'mercalli.dev_page has unknown keys: link. Known: url, shows.'];
         yield 'nothing it shows' => [['url' => '/dev', 'shows' => []], 'mercalli.dev_page.shows must map one or more incident categories'];
         yield 'a list instead of a map' => [['url' => '/dev', 'shows' => ['the release']], 'mercalli.dev_page.shows must map one or more incident categories'];
@@ -97,5 +99,10 @@ final class DevPageTest extends TestCase
         $this->command('mercalli:generate')
             ->expectsOutputToContain($message)
             ->assertFailed();
+    }
+
+    public function test_the_category_enum_lists_every_built_in_category(): void
+    {
+        $this->assertSame(array_keys(DefaultCatalog::categories(true)), array_map(static fn (Category $category): string => $category->value, Category::cases()));
     }
 }

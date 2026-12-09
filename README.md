@@ -46,14 +46,20 @@ list per incident category what the page shows for it in `mercalli.dev_page.show
 then name the page first under **Where to look**, in the guide, the map and triage:
 
 ```php
+use SanderMuller\Mercalli\Incidents\Category;
+
 'dev_page' => [
     'url' => 'https://app.example.com/dev',
     'shows' => [
-        'deploy' => 'the release and commit that run',
-        'database' => 'the MySQL version and the open connections',
+        Category::Deploy->value => 'the release and commit that run',
+        Category::Database->value => 'the MySQL version and the open connections',
     ],
 ],
 ```
+
+The keys are incident category slugs. The `Category` enum lists the built-in ones, so the link to the
+category is explicit and a typo fails in the IDE. A category of the app's own, from
+`mercalli.incidents`, keeps its string slug. A slug that matches no category stops the run.
 
 The map itself opens on **Start here**. The amber **Something is broken?** node leads to a picker per
 kind of problem, and each one shows the parts that can cause it in red.
