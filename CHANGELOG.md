@@ -2,6 +2,13 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.5](https://github.com/SanderMuller/mercalli/compare/v0.1.4...v0.1.5) (2026-12-09)
+
+
+### Features
+
+* add a setting to leave vapor command out of the steps ([#20](https://github.com/SanderMuller/mercalli/issues/20)) ([69affd2](https://github.com/SanderMuller/mercalli/commit/69affd25a18424a06b501d501bf5d757627409e0))
+
 ## [0.1.4](https://github.com/SanderMuller/mercalli/compare/v0.1.3...v0.1.4) (2026-12-09)
 
 
