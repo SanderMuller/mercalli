@@ -40,6 +40,27 @@ same ranking and the same fix steps:
 Set `mercalli.vapor.region` (for example `eu-west-1`) to link each Vapor function to its page and
 its logs in the AWS console. The guide, triage and the map show the links.
 
+Many apps have a dev page with the facts of the running instance: the release and commit, PHP, the
+drivers and the state of the database, cache and queue connections. Set `mercalli.dev_page.url`, and
+list per incident category what the page shows for it in `mercalli.dev_page.shows`. Those categories
+then name the page first under **Where to look**, in the guide, the map and triage:
+
+```php
+use SanderMuller\Mercalli\Incidents\Category;
+
+'dev_page' => [
+    'url' => 'https://app.example.com/dev',
+    'shows' => [
+        Category::Deploy->value => 'the release and commit that run',
+        Category::Database->value => 'the MySQL version and the open connections',
+    ],
+],
+```
+
+The keys are incident category slugs. The `Category` enum lists the built-in ones, so the link to the
+category is explicit and a typo fails in the IDE. A category of the app's own, from
+`mercalli.incidents`, keeps its string slug. A slug that matches no category stops the run.
+
 The fix steps for failed jobs point to the dashboard of the app instead of a command on the server
 when the app has one, set with `mercalli.queue_dashboard`. `auto` (the default) takes
 [Queue Insights](https://github.com/SanderMuller/laravel-queue-insights) when it is installed: it

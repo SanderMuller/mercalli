@@ -4,6 +4,7 @@ namespace SanderMuller\Mercalli;
 
 use Illuminate\Contracts\Config\Repository;
 use SanderMuller\Mercalli\Exceptions\InvalidConfig;
+use SanderMuller\Mercalli\Incidents\DevPage;
 use SanderMuller\Mercalli\Presets\LaravelCloudPreset;
 use SanderMuller\Mercalli\Presets\Preset;
 use SanderMuller\Mercalli\Presets\QueueDashboard;
@@ -33,6 +34,7 @@ final readonly class MercalliConfig
         public string $buildPath,
         public ?string $viewerUrl = null,
         public ?int $notesMaxAgeDays = 180,
+        public ?DevPage $devPage = null,
     ) {}
 
     public static function fromRepository(Repository $config): self
@@ -67,6 +69,7 @@ final readonly class MercalliConfig
             self::string($config, 'mercalli.build_path'),
             self::viewerUrl($config->get('mercalli.viewer_url')),
             self::maxAge($config->get('mercalli.notes_max_age_days', 180)),
+            DevPage::fromConfig($config->get('mercalli.dev_page')),
         );
     }
 
