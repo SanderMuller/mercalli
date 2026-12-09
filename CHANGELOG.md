@@ -2,6 +2,13 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.3](https://github.com/SanderMuller/mercalli/compare/v0.1.2...v0.1.3) (2026-12-09)
+
+
+### Features
+
+* link Vapor functions to the AWS console and warn when a checked part changes ([#13](https://github.com/SanderMuller/mercalli/issues/13)) ([efab2d8](https://github.com/SanderMuller/mercalli/commit/efab2d87c5d1a1cc291050aab90b6863fe7099ba))
+
 ## [0.1.2](https://github.com/SanderMuller/mercalli/compare/v0.1.1...v0.1.2) (2026-12-08)
 
 
