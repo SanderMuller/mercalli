@@ -226,6 +226,22 @@ final class TriageTest extends TestCase
         $this->assertContains('file://' . realpath(sys_get_temp_dir()) . '/mercalli%20build-' . getmypid() . '/map.html#/view/gen_incident_database/', $views);
     }
 
+    public function test_the_console_shows_the_full_path_of_a_build_under_the_base_path(): void
+    {
+        $build = base_path('mercalli-build-' . getmypid());
+        File::ensureDirectoryExists($build);
+        File::put("{$build}/map.html", '');
+        config()->set('mercalli.build_path', $build);
+
+        try {
+            $this->command('mercalli:triage', ['symptom' => ['deadlock found']])
+                ->expectsOutputToContain('file://' . implode('/', array_map(rawurlencode(...), explode('/', (string) realpath($build)))) . '/map.html#/view/gen_incident_database/')
+                ->assertSuccessful();
+        } finally {
+            File::deleteDirectory($build);
+        }
+    }
+
     public function test_the_console_shows_the_steps_of_the_best_match(): void
     {
         $this->command('mercalli:triage', ['symptom' => ['deadlock found']])

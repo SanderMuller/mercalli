@@ -83,6 +83,27 @@ final class IncidentGuideTest extends TestCase
         $this->assertSame(['titles' => array_column($report['matches'], 'title'), 'parts' => array_column($report['matches'][0]['parts'], 'id')], $page);
     }
 
+    public function test_the_page_ranks_again_when_the_address_changes(): void
+    {
+        $node = new ExecutableFinder()->find('node');
+
+        if ($node === null) {
+            self::markTestSkipped('Node.js runs the script of the page.');
+        }
+
+        $file = tempnam(sys_get_temp_dir(), 'guide');
+        file_put_contents($file, $this->guide());
+        $page = json_decode(Process::run([$node, __DIR__ . '/../Guide/rank.mjs', $file, 'deadlock found', 'the build failed while deploying'])->throw()->output(), true, flags: JSON_THROW_ON_ERROR);
+        File::delete($file);
+
+        Artisan::call('mercalli:triage', ['symptom' => ['the build failed while deploying'], '--json' => true]);
+        /** @var array{matches: list<array{title: string, parts: list<array{id: string}>}>} $report */
+        $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertNotSame('Database', $report['matches'][0]['title']);
+        $this->assertSame(['titles' => array_column($report['matches'], 'title'), 'parts' => array_column($report['matches'][0]['parts'], 'id')], $page);
+    }
+
     private function guide(): string
     {
         $config = MercalliConfig::fromRepository(config());
