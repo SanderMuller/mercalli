@@ -23,8 +23,12 @@ final readonly class VaporPreset implements Preset
 
     private ?QueueDashboard $queueDashboard;
 
-    /** Horizon sees only Redis queues, and Vapor runs SQS, so Vapor never takes Horizon. */
-    public function __construct(?QueueDashboard $queueDashboard)
+    /**
+     * Horizon sees only Redis queues, and Vapor runs SQS, so Vapor never takes Horizon.
+     *
+     * @param  bool  $commands  whether the steps may tell people to run `vapor command`
+     */
+    public function __construct(?QueueDashboard $queueDashboard, private bool $commands = true)
     {
         $this->queueDashboard = $queueDashboard?->isHorizon() === true ? null : $queueDashboard;
     }
@@ -60,9 +64,9 @@ final readonly class VaporPreset implements Preset
     }
 
     #[Override]
-    public function artisan(string $command): string
+    public function artisan(string $command): ?string
     {
-        return "`vapor command <environment> --command=\"{$command}\"`";
+        return $this->commands ? "`vapor command <environment> --command=\"{$command}\"`" : null;
     }
 
     #[Override]
@@ -133,7 +137,7 @@ final readonly class VaporPreset implements Preset
 
         foreach ($elements as $element) {
             $access = VaporFixSteps::access($element->name());
-            $builder->element($element->withFixes(VaporFixSteps::for($element->name(), $this->queueDashboard))->withMetadata($access === '' ? [] : ['access' => $access]), $origin);
+            $builder->element($element->withFixes(VaporFixSteps::for($element->name(), $this->queueDashboard, $this->commands))->withMetadata($access === '' ? [] : ['access' => $access]), $origin);
         }
 
         $builder

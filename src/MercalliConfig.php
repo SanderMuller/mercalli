@@ -41,8 +41,9 @@ final readonly class MercalliConfig
     public static function fromRepository(Repository $config): self
     {
         $queueDashboard = QueueDashboard::fromConfig($config);
-        $primary = self::preset($config->get('mercalli.hosting.primary'), 'primary', $queueDashboard);
-        $secondary = self::preset($config->get('mercalli.hosting.secondary'), 'secondary', $queueDashboard);
+        $commands = self::vaporCommands($config->get('mercalli.vapor.commands', true));
+        $primary = self::preset($config->get('mercalli.hosting.primary'), 'primary', $queueDashboard, $commands);
+        $secondary = self::preset($config->get('mercalli.hosting.secondary'), 'secondary', $queueDashboard, $commands);
 
         if ($queueDashboard?->isHorizon() === true && $primary instanceof VaporPreset && ! $secondary instanceof LaravelCloudPreset) {
             throw new InvalidConfig("mercalli.queue_dashboard is 'horizon', but Horizon sees only Redis queues and Vapor runs SQS. Use 'queue-insights' or null.");
@@ -129,7 +130,16 @@ final readonly class MercalliConfig
         return $this->sources[$key] ?? false;
     }
 
-    private static function preset(mixed $key, string $role, ?QueueDashboard $queueDashboard): ?Preset
+    private static function vaporCommands(mixed $commands): bool
+    {
+        if (! is_bool($commands)) {
+            throw new InvalidConfig('mercalli.vapor.commands must be true or false.');
+        }
+
+        return $commands;
+    }
+
+    private static function preset(mixed $key, string $role, ?QueueDashboard $queueDashboard, bool $vaporCommands): ?Preset
     {
         if ($key === null) {
             return null;
@@ -141,7 +151,7 @@ final readonly class MercalliConfig
             throw new InvalidConfig("mercalli.hosting.{$role} must be '{$known}' or null.");
         }
 
-        return new (self::PRESETS[$key])($queueDashboard);
+        return $key === 'vapor' ? new VaporPreset($queueDashboard, $vaporCommands) : new (self::PRESETS[$key])($queueDashboard);
     }
 
     /**
