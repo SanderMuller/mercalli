@@ -42,18 +42,19 @@ final readonly class PartAccess
     {
         $parent = $element->parentId();
         $artisan = static fn (string $command): string => $primary?->artisan($command) ?? "`php artisan {$command}`";
+        $failedJobs = $primary?->queueDashboard()?->failedJobsStep() ?? "Failed jobs: {$artisan('queue:failed')}; after the fix, {$artisan('queue:retry <id>')}.";
 
         return match (true) {
             $element->id === Generator::OPERATOR => 'There is no single place: ask the team who holds credentials for the database. The logs of the database show who ran what when they are on: the general or audit log on MySQL, the logs and Performance Insights in the AWS console on RDS.',
             $element->id === MigrationsSource::ID => "The files in `database/migrations` of the app. {$artisan('migrate:status')} shows which migrations ran.",
             $element->id === ScheduleSource::ID => "The schedule of the app (`routes/console.php` or the console kernel). {$artisan('schedule:list')} shows every task and its next run.",
             $element->id === DisksSource::ID => 'The disks in `config/filesystems.php`. Their settings name the bucket, container or path; the credentials come from the environment settings of the app.',
-            $element->id === self::APP . '.jobs' => "The job classes of the app. Failed jobs: {$artisan('queue:failed')}; after the fix, {$artisan('queue:retry <id>')}.",
+            $element->id === self::APP . '.jobs' => "The job classes of the app. {$failedJobs}",
             $element->id === self::APP . '.ai', $parent === self::APP . '.ai' => 'The agent classes of the app (see `agents`). The provider itself, with its dashboard and keys, is under Integrations → AI.',
             $element->id === VaporSource::ID . '.github_actions' => 'The Actions tab of the GitHub repository of the app: each run of the workflows, with the log of each step.',
             $parent === ScheduleSource::ID => "The task `{$element->title}` in the schedule of the app (`routes/console.php` or the console kernel). {$artisan('schedule:list')} shows when it runs next. When the task is an artisan command that did not run and is safe to run twice, run it once by hand: {$artisan($element->title)}.",
             $parent === DisksSource::ID => "The disk `{$element->title}` in `config/filesystems.php`. Its settings name the bucket, container or path; the credentials come from the environment settings of the app.",
-            $parent === self::APP . '.jobs' => self::classes($element) . " Failed jobs: {$artisan('queue:failed')}; after the fix, {$artisan('queue:retry <id>')}.",
+            $parent === self::APP . '.jobs' => self::classes($element) . " {$failedJobs}",
             $parent !== null && in_array(Id::name($parent), self::CLASS_GROUPS, true) && Id::parent($parent) === self::APP => self::classes($element),
             $element->kind === 'system' && $element->id !== Id::ROOT => self::external($element),
             default => null,

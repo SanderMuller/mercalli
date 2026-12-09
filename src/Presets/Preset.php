@@ -26,6 +26,9 @@ interface Preset
      */
     public function migrationRunLabel(ArchitectureBuilder $builder): ?string;
 
+    /** The page in the app for failed jobs, when the app has one. */
+    public function queueDashboard(): ?QueueDashboard;
+
     /** How to run an artisan command in an environment of this platform, as Markdown. */
     public function artisan(string $command): string;
 
