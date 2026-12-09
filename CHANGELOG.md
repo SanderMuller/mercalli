@@ -2,6 +2,20 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.4](https://github.com/SanderMuller/mercalli/compare/v0.1.3...v0.1.4) (2026-12-09)
+
+
+### Features
+
+* list the channels with messages about a part ([#18](https://github.com/SanderMuller/mercalli/issues/18)) ([246509c](https://github.com/SanderMuller/mercalli/commit/246509cc952ce6b8da37c4dcb79377926ddcaf55))
+* name the dev page of the app first under where to look ([#16](https://github.com/SanderMuller/mercalli/issues/16)) ([70e8b1d](https://github.com/SanderMuller/mercalli/commit/70e8b1d9c1b4bdcb82bc514f52c7cc2fd412e25c))
+* point the failed-job steps to Queue Insights or Horizon ([#15](https://github.com/SanderMuller/mercalli/issues/15)) ([63aca1f](https://github.com/SanderMuller/mercalli/commit/63aca1fbed5aa5f0c1cc3e06d23a398c66621199))
+
+
+### Bug Fixes
+
+* apply the review of the queue dashboard steps ([#19](https://github.com/SanderMuller/mercalli/issues/19)) ([7cd7d80](https://github.com/SanderMuller/mercalli/commit/7cd7d80f598fb416f9be15a12a77b104a954f0e4))
+
 ## [0.1.3](https://github.com/SanderMuller/mercalli/compare/v0.1.2...v0.1.3) (2026-12-09)
 
 
