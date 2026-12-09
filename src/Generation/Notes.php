@@ -220,6 +220,14 @@ final readonly class Notes
     }
 
     /**
+     * @return array<string, string>  element ID → the date of the last check, for the entries that have one
+     */
+    public function checkedDates(): array
+    {
+        return array_filter(array_map(static fn (array $entry): string => $entry['checked'], $this->entries), static fn (string $checked): bool => $checked !== '');
+    }
+
+    /**
      * The entries that the team checked more than `$maxAgeDays` days before `$today`.
      *
      * @return array<string, string>  element ID → the date of the last check
@@ -228,10 +236,7 @@ final readonly class Notes
     {
         $limit = $today->modify("-{$maxAgeDays} days")->format('Y-m-d');
 
-        return array_filter(
-            array_map(static fn (array $entry): string => $entry['checked'], $this->entries),
-            static fn (string $checked): bool => $checked !== '' && $checked < $limit,
-        );
+        return array_filter($this->checkedDates(), static fn (string $checked): bool => $checked < $limit);
     }
 
     /**

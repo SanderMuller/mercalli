@@ -4,7 +4,9 @@ namespace SanderMuller\Mercalli\Commands;
 
 use Carbon\CarbonImmutable;
 use Override;
+use SanderMuller\Mercalli\Generation\CheckedFacts;
 use SanderMuller\Mercalli\Generation\GeneratedDirectory;
+use SanderMuller\Mercalli\Generation\GenerationResult;
 use SanderMuller\Mercalli\Generation\Generator;
 use SanderMuller\Mercalli\Generation\Notes;
 use SanderMuller\Mercalli\MercalliConfig;
@@ -30,6 +32,7 @@ final class CheckCommand extends MercalliCommand
 
         $this->reportAbsentSources($result);
         $this->reportStaleNotes($config);
+        $this->reportChangedParts($result);
 
         if ($drift->isEmpty()) {
             $this->components->info('No drift.');
@@ -41,6 +44,16 @@ final class CheckCommand extends MercalliCommand
         $this->components->warn('The generated model has drifted. Run mercalli:generate, then update the hand-written files it affects.');
 
         return self::FAILURE;
+    }
+
+    /** A warning only, like old notes: the change may not touch what the notes say. */
+    private function reportChangedParts(GenerationResult $result): void
+    {
+        $changed = CheckedFacts::fromJson($result->files[CheckedFacts::FILE] ?? null)->changed($result->architecture);
+
+        foreach ($changed as $id => $entry) {
+            $this->components->warn(Notes::FILE . " entry {$id} was checked on {$entry['checked']}, and the part changed after that: " . implode(', ', $entry['keys']) . '. Check the notes, then update the checked date.');
+        }
     }
 
     /** A warning only: old notes may still be right, and a review must not block an unrelated change. */

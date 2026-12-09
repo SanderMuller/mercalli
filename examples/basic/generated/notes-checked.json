@@ -1,0 +1,9 @@
+{
+    "gen.vapor.database": {
+        "checked": "2026-12-08",
+        "facts": {
+            "names": "production: production-aurora · staging: staging-db",
+            "technology": "AWS RDS"
+        }
+    }
+}

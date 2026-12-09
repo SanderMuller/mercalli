@@ -32,6 +32,9 @@ final class ArchitectureBuilder
     /** @var array<string, array<string, string>> */
     private array $extraMetadata = [];
 
+    /** @var array<string, array<string, string>> */
+    private array $extraLinks = [];
+
     /** Adds tags to an element, whichever contribution of it wins. */
     public function tag(string $id, string ...$tags): self
     {
@@ -50,6 +53,14 @@ final class ArchitectureBuilder
         }
 
         $this->extraMetadata[$id][$key] = $value;
+
+        return $this;
+    }
+
+    /** Adds a link to an element, whichever contribution of it wins. */
+    public function link(string $id, string $title, string $url): self
+    {
+        $this->extraLinks[$id][$title] = $url;
 
         return $this;
     }
@@ -166,16 +177,17 @@ final class ArchitectureBuilder
 
     public function build(IncidentCatalog $incidents): Architecture
     {
-        foreach ([...array_keys($this->extraTags), ...array_keys($this->extraMetadata)] as $id) {
+        foreach ([...array_keys($this->extraTags), ...array_keys($this->extraMetadata), ...array_keys($this->extraLinks)] as $id) {
             if (! isset($this->elements[$id])) {
-                throw new InvalidModel("Cannot add tags or metadata to unknown element '{$id}'.");
+                throw new InvalidModel("Cannot add tags, metadata or links to unknown element '{$id}'.");
             }
         }
 
         $elements = array_map(
             fn (array $entry): Element => $entry[0]
                 ->withTags($this->extraTags[$entry[0]->id] ?? [])
-                ->withMetadata($this->extraMetadata[$entry[0]->id] ?? []),
+                ->withMetadata($this->extraMetadata[$entry[0]->id] ?? [])
+                ->withLinks($this->extraLinks[$entry[0]->id] ?? []),
             $this->elements,
         );
         ksort($elements);

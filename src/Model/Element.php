@@ -74,6 +74,14 @@ final readonly class Element
         return $this->with(metadata: $merged);
     }
 
+    /**
+     * @param  array<string, string>  $links  title → URL
+     */
+    public function withLinks(array $links): self
+    {
+        return $links === [] ? $this : $this->with(links: [...$this->links, ...$links]);
+    }
+
     /** The line between the app's own fix steps and the general steps of the preset. */
     public const string GENERAL_STEPS = '**General steps:**';
 

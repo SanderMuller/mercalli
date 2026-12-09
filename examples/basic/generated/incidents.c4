@@ -378,6 +378,8 @@ views {
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
+      **Links:** [Function, production](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production-cli) · [Logs, production](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production-cli) · [Function, staging](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging-cli) · [Logs, staging](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging-cli)
+
       1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
       2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `cli-memory` in vapor.yml and deploy.
       3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
@@ -390,6 +392,8 @@ views {
       **Per environment:** production: vapor-sample-production · staging: vapor-sample-staging
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      **Links:** [Function, production](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production) · [Logs, production](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production) · [Function, staging](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging) · [Logs, staging](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging)
 
       1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
       2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `memory` in vapor.yml and deploy.
@@ -405,6 +409,8 @@ views {
       **Per environment:** production: vapor-sample-production-queue · staging: vapor-sample-staging-queue
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      **Links:** [Function, production](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production-queue) · [Logs, production](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production-queue) · [Function, staging](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging-queue) · [Logs, staging](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging-queue)
 
       1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
       2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `queue-memory` in vapor.yml and deploy.
@@ -525,7 +531,7 @@ views {
       **Links:** [RDS console](https://eu-west-1.console.aws.amazon.com/rds/home?region=eu-west-1#databases:) · [Database runbook](https://example.com/wiki/database-runbook)
 
       1. Post in the incident channel before you stop a query or scale the database.
-      2. The nightly report export holds long transactions on `video_sessions` between 02:00 and 03:00 UTC.
+      2. The nightly report export holds long transactions on `orders` between 02:00 and 03:00 UTC.
 
       **General steps:**
 
@@ -617,6 +623,8 @@ views {
       **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      **Links:** [Function, production](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production-cli) · [Logs, production](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production-cli) · [Function, staging](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging-cli) · [Logs, staging](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging-cli)
 
       1. Open the deployment in the Vapor dashboard: it shows the output of each deploy hook. The first hook that fails stops the deploy, and the old release keeps serving.
       2. Run the hook again by hand to read the full error: `vapor command <environment> --command="<the hook>"`.
@@ -827,6 +835,8 @@ views {
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
+      **Links:** [Function, production](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production-cli) · [Logs, production](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production-cli) · [Function, staging](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging-cli) · [Logs, staging](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging-cli)
+
       No fix steps yet. Add them under `fix: migration` for gen.vapor.cli_lambda in notes.yml.
 
       ### Database (AWS RDS)
@@ -933,6 +943,8 @@ views {
       **Per environment:** production: vapor-sample-production-queue · staging: vapor-sample-staging-queue
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      **Links:** [Function, production](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production-queue) · [Logs, production](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production-queue) · [Function, staging](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging-queue) · [Logs, staging](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging-queue)
 
       1. Open the queue in the AWS console (SQS → Queues). ApproximateNumberOfMessagesVisible is the backlog, ApproximateAgeOfOldestMessage is how long the oldest job waits. In the Monitoring tab of the Queue function, Throttles above zero means it cannot take more jobs.
       2. A queue that never empties: check that `queues:` in vapor.yml lists it. Vapor only runs the queues that vapor.yml lists, so a job dispatched to another queue waits forever.
@@ -1080,6 +1092,8 @@ views {
       **Per environment:** production: vapor-sample-production-cli · staging: vapor-sample-staging-cli
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      **Links:** [Function, production](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production-cli) · [Logs, production](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production-cli) · [Function, staging](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging-cli) · [Logs, staging](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging-cli)
 
       1. `vapor command <environment> --command="schedule:list"` shows the tasks and their next run. The CloudWatch log of the CLI function shows each `schedule:run`.
       2. A task that did not run: an earlier task in the same minute ran longer than `cli-timeout`, or `withoutOverlapping()` holds a lock that a crashed run left behind. The lock lives in the cache store, and expires after its expiry time.
@@ -1327,6 +1341,8 @@ views {
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
+      **Links:** [Function, production](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production-cli) · [Logs, production](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production-cli) · [Function, staging](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging-cli) · [Logs, staging](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging-cli)
+
       1. Commands, scheduled tasks and deploy hooks stop at `cli-timeout` in vapor.yml (at most 15 minutes).
       2. Move long work out of the command into queued jobs, or raise `cli-timeout`.
 
@@ -1338,6 +1354,8 @@ views {
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
 
+      **Links:** [Function, production](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production) · [Logs, production](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production) · [Function, staging](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging) · [Logs, staging](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging)
+
       1. The HTTP function stops at `timeout` in vapor.yml, and API Gateway stops waiting after 29 or 30 seconds: a longer timeout on the function does not help a web request.
       2. Find the slow part in the Sentry performance traces, then move it to a queued job or make it faster.
 
@@ -1348,6 +1366,8 @@ views {
       **Per environment:** production: vapor-sample-production-queue · staging: vapor-sample-staging-queue
 
       **Access:** Vapor dashboard → the project → the environment. The AWS resources live in the AWS account that the team linked to Vapor: ask the team for a Vapor seat or an AWS role.
+
+      **Links:** [Function, production](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-production-queue) · [Logs, production](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-production-queue) · [Function, staging](https://eu-west-1.console.aws.amazon.com/lambda/home?region=eu-west-1#/functions/vapor-sample-staging-queue) · [Logs, staging](https://eu-west-1.console.aws.amazon.com/cloudwatch/home?region=eu-west-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fvapor-sample-staging-queue)
 
       1. A job stops at `queue-timeout` in vapor.yml (at most 15 minutes, the Lambda limit), and SQS then delivers it again.
       2. Raise `queue-timeout` and the `timeout` of the job class together, or split the work into smaller jobs.

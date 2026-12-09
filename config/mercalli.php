@@ -51,6 +51,15 @@ return [
     ],
 
     /*
+    | The AWS region of the Vapor project, for example eu-west-1. Vapor does not write it in
+    | vapor.yml. With a region, the Vapor functions link to their page and their logs in the AWS
+    | console. Null gives no console links.
+    */
+    'vapor' => [
+        'region' => null,
+    ],
+
+    /*
     | Package → integration names, merged over Mercalli's own map. Example:
     | 'acme/lms-client' => 'LMS',
     */
