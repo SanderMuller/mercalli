@@ -35,6 +35,7 @@ final readonly class MercalliConfig
         public ?string $viewerUrl = null,
         public ?int $notesMaxAgeDays = 180,
         public ?DevPage $devPage = null,
+        public ?QueueDashboard $queueDashboard = null,
     ) {}
 
     public static function fromRepository(Repository $config): self
@@ -43,7 +44,7 @@ final readonly class MercalliConfig
         $primary = self::preset($config->get('mercalli.hosting.primary'), 'primary', $queueDashboard);
         $secondary = self::preset($config->get('mercalli.hosting.secondary'), 'secondary', $queueDashboard);
 
-        if ($queueDashboard?->isHorizon() === true && $primary !== null && $primary->queueDashboard() === null && $secondary?->queueDashboard() === null) {
+        if ($queueDashboard?->isHorizon() === true && $primary instanceof VaporPreset && ! $secondary instanceof LaravelCloudPreset) {
             throw new InvalidConfig("mercalli.queue_dashboard is 'horizon', but Horizon sees only Redis queues and Vapor runs SQS. Use 'queue-insights' or null.");
         }
 
@@ -70,6 +71,7 @@ final readonly class MercalliConfig
             self::viewerUrl($config->get('mercalli.viewer_url')),
             self::maxAge($config->get('mercalli.notes_max_age_days', 180)),
             DevPage::fromConfig($config->get('mercalli.dev_page')),
+            $queueDashboard,
         );
     }
 
@@ -139,8 +141,7 @@ final readonly class MercalliConfig
             throw new InvalidConfig("mercalli.hosting.{$role} must be '{$known}' or null.");
         }
 
-        // Vapor runs only SQS queues, which Horizon cannot see.
-        return new (self::PRESETS[$key])($key === 'vapor' && $queueDashboard?->isHorizon() === true ? null : $queueDashboard);
+        return new (self::PRESETS[$key])($queueDashboard);
     }
 
     /**
