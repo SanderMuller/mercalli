@@ -60,6 +60,21 @@ return [
     ],
 
     /*
+    | A page of the app with the facts of the running instance: its release and commit, PHP, the
+    | drivers and the state of its connections. `url` is the full URL or a path (/dev). `shows` maps
+    | an incident category to what the page shows for it; those categories name the page first in
+    | where to look. Null `url` leaves it out. Example:
+    | 'shows' => [
+    |     'deploy' => 'the release and commit that run',
+    |     'cache' => 'the Redis memory and the keys per database',
+    | ],
+    */
+    'dev_page' => [
+        'url' => null,
+        'shows' => [],
+    ],
+
+    /*
     | Package → integration names, merged over Mercalli's own map. Example:
     | 'acme/lms-client' => 'LMS',
     */

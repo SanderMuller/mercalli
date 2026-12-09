@@ -40,6 +40,21 @@ same ranking and the same fix steps:
 Set `mercalli.vapor.region` (for example `eu-west-1`) to link each Vapor function to its page and
 its logs in the AWS console. The guide, triage and the map show the links.
 
+Many apps have a dev page with the facts of the running instance: the release and commit, PHP, the
+drivers and the state of the database, cache and queue connections. Set `mercalli.dev_page.url`, and
+list per incident category what the page shows for it in `mercalli.dev_page.shows`. Those categories
+then name the page first under **Where to look**, in the guide, the map and triage:
+
+```php
+'dev_page' => [
+    'url' => 'https://app.example.com/dev',
+    'shows' => [
+        'deploy' => 'the release and commit that run',
+        'database' => 'the MySQL version and the open connections',
+    ],
+],
+```
+
 The map itself opens on **Start here**. The amber **Something is broken?** node leads to a picker per
 kind of problem, and each one shows the parts that can cause it in red.
 
