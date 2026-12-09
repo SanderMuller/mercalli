@@ -17,6 +17,8 @@ use Symfony\Component\Yaml\Yaml;
  *
  * The reserved key `contacts` names the people to contact per area, the owner first. A part names
  * its areas under `contact`, and its child parts take the same contacts unless they name their own.
+ * The reserved key `channels` names the chat channels or other feeds that get messages about the
+ * app; a part names them under `channel`, and its child parts take them the same way.
  */
 final readonly class Notes
 {
@@ -27,24 +29,29 @@ final readonly class Notes
     /** The metadata key of the people to contact for a part. */
     public const string CONTACT = 'contact';
 
+    public const string CHANNELS = 'channels';
+
+    /** The metadata key of the channels with messages about a part, as a Markdown list. */
+    public const string CHANNEL = 'channel';
+
     /** The metadata key of the date that the team last checked the notes of a part. */
     public const string CHECKED = 'checked';
 
     /** Metadata from notes.yml that says nothing about what is broken, so triage does not match on it. */
-    public const array NOT_SYMPTOMS = [self::CONTACT, self::CHECKED];
+    public const array NOT_SYMPTOMS = [self::CONTACT, self::CHANNEL, self::CHECKED];
 
-    private const array FIELDS = ['note', 'access', 'contact', 'checked', 'links', 'fix'];
+    private const array FIELDS = ['note', 'access', 'contact', 'channel', 'checked', 'links', 'fix'];
 
     /**
-     * @param  array<string, array{note: string, access: string, contact: list<string>|null, checked: string, links: array<string, string>, fix: array<string, string>, replace: list<string>}>  $entries  element ID → notes
+     * @param  array<string, array{note: string, access: string, contact: list<string>|null, channel: list<string>|null, checked: string, links: array<string, string>, fix: array<string, string>, replace: list<string>}>  $entries  element ID → notes
      * @param  array<string, non-empty-list<string>>  $contacts  area → people to contact, the owner first
      */
-    private function __construct(private array $entries, private array $contacts) {}
+    private function __construct(private array $entries, private array $contacts, private NoteChannels $channels) {}
 
     public static function fromFile(string $path): self
     {
         if (! is_file($path)) {
-            return new self([], []);
+            return new self([], [], NoteChannels::parse([]));
         }
 
         try {
@@ -58,7 +65,8 @@ final readonly class Notes
         }
 
         $contacts = self::contacts($data[self::CONTACTS] ?? []);
-        unset($data[self::CONTACTS]);
+        $channels = NoteChannels::parse($data[self::CHANNELS] ?? []);
+        unset($data[self::CONTACTS], $data[self::CHANNELS]);
         $entries = [];
 
         foreach ($data as $id => $entry) {
@@ -72,9 +80,15 @@ final readonly class Notes
             if ($unknown !== []) {
                 throw new InvalidConfig(self::FILE . " entry {$id}: contact names unknown areas: " . implode(', ', $unknown) . '. Add them under ' . self::CONTACTS . ', or use one of: ' . ($contacts === [] ? 'none yet' : implode(', ', array_keys($contacts))) . '.');
             }
+
+            $unknown = array_diff($entries[$id][self::CHANNEL] ?? [], $channels->names());
+
+            if ($unknown !== []) {
+                throw new InvalidConfig(self::FILE . " entry {$id}: channel names unknown channels: " . implode(', ', $unknown) . '. Add them under ' . self::CHANNELS . ', or use one of: ' . ($channels->names() === [] ? 'none yet' : implode(', ', $channels->names())) . '.');
+            }
         }
 
-        return new self($entries, $contacts);
+        return new self($entries, $contacts, $channels);
     }
 
     public function applyTo(Architecture $architecture): Architecture
@@ -104,38 +118,62 @@ final readonly class Notes
 
         $architecture = $elements === [] ? $architecture : $architecture->withElements($elements);
 
-        return $architecture->withElements($this->contactsOf($architecture));
+        $architecture = $architecture->withElements($this->inherited($architecture, self::CONTACT, $this->contactText(...), addParents: false));
+
+        return $architecture->withElements($this->inherited($architecture, self::CHANNEL, $this->channels->text(...), addParents: true));
     }
 
     /**
-     * Every part under a part with contacts, itself included, gets the contacts of the nearest one.
-     * An empty `contact` on a part stops that: the part and its child parts get no contacts.
+     * Every part under a part that names contacts or channels, itself included, gets them. Contacts
+     * come from the nearest part that names them; channels add up from the part to the root. An
+     * empty list on a part stops that: the part and its child parts get none from above it.
      *
+     * @param  self::CONTACT|self::CHANNEL  $key
+     * @param  callable(list<string>): string  $text
      * @return array<string, Element>
      */
-    private function contactsOf(Architecture $architecture): array
+    private function inherited(Architecture $architecture, string $key, callable $text, bool $addParents): array
     {
-        $areas = array_filter(array_map(static fn (array $entry): ?array => $entry['contact'], $this->entries), static fn (?array $areas): bool => $areas !== null);
+        $names = array_filter(array_map(static fn (array $entry): ?array => $entry[$key], $this->entries), static fn (?array $names): bool => $names !== null);
 
-        if ($areas === []) {
+        if ($names === []) {
             return [];
         }
 
         $elements = [];
 
         foreach ($architecture->elements as $id => $element) {
-            $owner = $id;
+            $found = $this->namesFrom($id, $names, $addParents);
 
-            while ($owner !== null && ! isset($areas[$owner])) {
-                $owner = Id::parent($owner);
-            }
-
-            if ($owner !== null && $areas[$owner] !== []) {
-                $elements[$id] = $element->withMetadata([self::CONTACT => $this->contactText($areas[$owner])]);
+            if ($found !== []) {
+                $elements[$id] = $element->withMetadata([$key => $text($found)]);
             }
         }
 
         return $elements;
+    }
+
+    /**
+     * @param  array<string, list<string>>  $names  element ID → the names that the entry gives
+     * @return list<string>
+     */
+    private function namesFrom(string $id, array $names, bool $addParents): array
+    {
+        $found = [];
+
+        for ($owner = $id; $owner !== null; $owner = Id::parent($owner)) {
+            if (! isset($names[$owner])) {
+                continue;
+            }
+
+            $found = [...$found, ...$names[$owner]];
+
+            if ($names[$owner] === [] || ! $addParents) {
+                break;
+            }
+        }
+
+        return array_values(array_unique($found));
     }
 
     /**
@@ -188,7 +226,7 @@ final readonly class Notes
 
     /**
      * @param  array<mixed>  $entry
-     * @return array{note: string, access: string, contact: list<string>|null, checked: string, links: array<string, string>, fix: array<string, string>, replace: list<string>}
+     * @return array{note: string, access: string, contact: list<string>|null, channel: list<string>|null, checked: string, links: array<string, string>, fix: array<string, string>, replace: list<string>}
      */
     private static function entry(string $id, array $entry): array
     {
@@ -211,7 +249,8 @@ final readonly class Notes
         return [
             'note' => self::text($id, $entry, 'note'),
             'access' => self::text($id, $entry, 'access'),
-            self::CONTACT => self::areas($id, $entry),
+            self::CONTACT => self::names($id, $entry, self::CONTACT, 'an area under ' . self::CONTACTS),
+            self::CHANNEL => self::names($id, $entry, self::CHANNEL, 'a channel under ' . self::CHANNELS),
             'checked' => self::checked($id, $entry),
             'links' => $links,
             'fix' => $fixes,
@@ -266,15 +305,15 @@ final readonly class Notes
 
     /**
      * @param  array<mixed>  $entry
-     * @return list<string>|null  null when the entry has no `contact`, an empty list when it clears the contacts
+     * @return list<string>|null  null when the entry does not have the key, an empty list when it clears the inherited names
      */
-    private static function areas(string $id, array $entry): ?array
+    private static function names(string $id, array $entry, string $key, string $what): ?array
     {
-        if (! array_key_exists(self::CONTACT, $entry)) {
+        if (! array_key_exists($key, $entry)) {
             return null;
         }
 
-        $value = $entry[self::CONTACT] ?? [];
+        $value = $entry[$key] ?? [];
         $areas = is_array($value) ? $value : [$value];
         $names = array_values(array_filter(
             array_map(static fn (mixed $area): string => is_string($area) ? trim($area) : '', $areas),
@@ -282,7 +321,7 @@ final readonly class Notes
         ));
 
         if (! array_is_list($areas) || count($names) !== count($areas)) {
-            throw new InvalidConfig(self::FILE . " entry {$id}: contact must name an area under " . self::CONTACTS . ', or a list of them.');
+            throw new InvalidConfig(self::FILE . " entry {$id}: {$key} must name {$what}, or a list of them.");
         }
 
         return array_values(array_unique($names));

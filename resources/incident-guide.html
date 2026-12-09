@@ -288,9 +288,10 @@
     <li class="part"><details${open ? ' open' : ''}>
       <summary><h3>${escape(p.title)}</h3><span aria-hidden="true" class="part-id">${escape(p.id)}</span>${p.steps ? '<span class="badge fix">fix steps</span>' : ''}</summary>
       <div class="part-body">
-        ${p.contact || p.access ? `<div class="prep">
+        ${p.contact || p.access || p.channels ? `<div class="prep">
           ${p.contact ? `<div class="panel contact"><p class="label">Who to contact</p>${inline(p.contact)}</div>` : ''}
           ${p.access ? `<div class="panel"><p class="label">How to get access</p>${inline(p.access)}</div>` : ''}
+          ${p.channels ? `<div class="panel"><p class="label">Messages about it</p><div class="prose">${markdown(p.channels)}</div></div>` : ''}
         </div>` : ''}
         ${facts(p)}
         ${p.steps ? steps(p.steps) : '<p class="missing">No fix steps for this part yet. The team can add them in notes.yml.</p>'}

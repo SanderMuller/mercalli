@@ -43,6 +43,29 @@ final readonly class IncidentCatalog
         return new self($categories);
     }
 
+    /** Puts the dev page first in where to look, for the categories it helps with. */
+    public function withDevPage(?DevPage $devPage): self
+    {
+        if ($devPage === null) {
+            return $this;
+        }
+
+        $unknown = array_diff(array_keys($devPage->shows), array_keys($this->categories));
+
+        if ($unknown !== []) {
+            throw new InvalidConfig('mercalli.dev_page.shows has unknown incident categories: ' . implode(', ', $unknown) . '. Known: ' . implode(', ', array_keys($this->categories)) . '.');
+        }
+
+        $categories = [];
+
+        foreach ($this->categories as $slug => $category) {
+            $first = $devPage->whereToLook($slug);
+            $categories[$slug] = $first === null ? $category : $category->withWhereToLookFirst($first);
+        }
+
+        return new self($categories);
+    }
+
     /**
      * @return list<string>
      */

@@ -23,6 +23,11 @@ final readonly class IncidentCategory
         }
     }
 
+    public function withWhereToLookFirst(string $text): self
+    {
+        return new self($this->slug, $this->title, $this->symptoms, $this->checks, trim("{$text} {$this->whereToLook}"), $this->relatedFlows);
+    }
+
     public function tag(): string
     {
         return "incident-{$this->slug}";

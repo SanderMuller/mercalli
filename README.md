@@ -40,6 +40,27 @@ same ranking and the same fix steps:
 Set `mercalli.vapor.region` (for example `eu-west-1`) to link each Vapor function to its page and
 its logs in the AWS console. The guide, triage and the map show the links.
 
+Many apps have a dev page with the facts of the running instance: the release and commit, PHP, the
+drivers and the state of the database, cache and queue connections. Set `mercalli.dev_page.url`, and
+list per incident category what the page shows for it in `mercalli.dev_page.shows`. Those categories
+then name the page first under **Where to look**, in the guide, the map and triage:
+
+```php
+use SanderMuller\Mercalli\Incidents\Category;
+
+'dev_page' => [
+    'url' => 'https://app.example.com/dev',
+    'shows' => [
+        Category::Deploy->value => 'the release and commit that run',
+        Category::Database->value => 'the MySQL version and the open connections',
+    ],
+],
+```
+
+The keys are incident category slugs. The `Category` enum lists the built-in ones, so the link to the
+category is explicit and a typo fails in the IDE. A category of the app's own, from
+`mercalli.incidents`, keeps its string slug. A slug that matches no category stops the run.
+
 The fix steps for failed jobs point to the dashboard of the app instead of a command on the server
 when the app has one, set with `mercalli.queue_dashboard`. `auto` (the default) takes
 [Queue Insights](https://github.com/SanderMuller/laravel-queue-insights) when it is installed with
@@ -61,8 +82,19 @@ contacts:
   Hosting: [Platform on-call, Platform team lead]
   Database: [Database owner, Platform on-call]
 
+channels:
+  '#ops-alerts':
+    url: https://chat.example.com/archives/ops-alerts
+    gets: Downtime and degradation alerts of the platform.
+  '#failed-jobs':
+    url: https://chat.example.com/archives/failed-jobs
+    gets: A message per failed job.
+
 gen.vapor:
   contact: Hosting
+  channel: '#ops-alerts'
+gen.app.jobs:
+  channel: '#failed-jobs'
 gen.vapor.database:
   contact: Database
   note: Aurora MySQL 8, one writer.
@@ -77,6 +109,12 @@ gen.vapor.database:
 the owner is not reachable. A part names one area or a list of areas under `contact`. Its child parts
 take the same contacts unless they name their own, so one `contact` on `gen.vapor` covers every Vapor
 part. `contact: []` gives a part and its child parts no contacts. The guide, triage and the incident views show the contacts before the steps.
+
+`channels` names the chat channels, or other feeds, that get messages about the app: alerts, failed
+jobs, deploys. Each one has a `url` and `gets`, what messages it gets. A part names one channel or a
+list under `channel`, and its child parts get them too: unlike contacts, the channels of a part add up with those of
+its parent parts, so a channel on `gen` reaches every part. `channel: []` stops that. The guide, triage and
+the incident views list them with their link, so a responder knows where the first signal arrived.
 
 In the incident guide, `note`, `access` and `contact` show inline Markdown: `code`, **bold** and
 [links](https://example.com). `fix` steps show full Markdown, with lists and headings.

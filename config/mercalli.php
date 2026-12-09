@@ -60,6 +60,22 @@ return [
     ],
 
     /*
+    | A page of the app with the facts of the running instance: its release and commit, PHP, the
+    | drivers and the state of its connections. `url` is the full URL or a path (/dev). `shows` maps
+    | an incident category to what the page shows for it; those categories name the page first in
+    | where to look. Null `url` leaves it out. The keys are category slugs: use the Category enum
+    | (SanderMuller\Mercalli\Incidents\Category) for the built-in ones. Example:
+    | 'shows' => [
+    |     Category::Deploy->value => 'the release and commit that run',
+    |     Category::Cache->value => 'the Redis memory and the keys per database',
+    | ],
+    */
+    'dev_page' => [
+        'url' => null,
+        'shows' => [],
+    ],
+
+    /*
     | The page in the app that lists failed jobs and retries them: 'queue-insights'
     | (sandermuller/laravel-queue-insights), 'horizon' (laravel/horizon), 'auto' or null. With one,
     | the fix steps for failed jobs point there instead of to a command on the server. 'auto' takes

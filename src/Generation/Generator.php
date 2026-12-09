@@ -89,7 +89,7 @@ final readonly class Generator
 
         // Notes come before the incident catalog: fix steps for a category put the part in that category.
         $notes = Notes::fromFile(rtrim($config->path, '/') . '/' . Notes::FILE);
-        $architecture = $notes->applyTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null)));
+        $architecture = $notes->applyTo($builder->build(IncidentCatalog::fromConfig($config->incidents, $config->secondary !== null)->withDevPage($config->devPage)));
 
         return [PartAccess::addTo(IncidentElements::addTo($architecture), $config->primary, $config->queueDashboard), $absent, $notes];
     }
