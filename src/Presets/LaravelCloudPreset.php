@@ -18,6 +18,8 @@ final readonly class LaravelCloudPreset implements Preset
 {
     private const string ID = 'gen.cloud';
 
+    public function __construct(private ?QueueDashboard $queueDashboard = null) {}
+
     #[Override]
     public function container(): string
     {
@@ -40,6 +42,12 @@ final readonly class LaravelCloudPreset implements Preset
     public function workerId(): string
     {
         return self::ID . '.workers';
+    }
+
+    #[Override]
+    public function queueDashboard(): ?QueueDashboard
+    {
+        return $this->queueDashboard;
     }
 
     #[Override]
@@ -108,7 +116,7 @@ final readonly class LaravelCloudPreset implements Preset
 
         foreach ($elements as $element) {
             $access = CloudFixSteps::access($element->name());
-            $builder->element($element->withFixes(CloudFixSteps::for($element->name()))->withMetadata($access === '' ? [] : ['access' => $access]), $origin);
+            $builder->element($element->withFixes(CloudFixSteps::for($element->name(), $this->queueDashboard))->withMetadata($access === '' ? [] : ['access' => $access]), $origin);
         }
 
         $builder

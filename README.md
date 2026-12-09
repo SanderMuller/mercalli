@@ -61,6 +61,13 @@ The keys are incident category slugs. The `Category` enum lists the built-in one
 category is explicit and a typo fails in the IDE. A category of the app's own, from
 `mercalli.incidents`, keeps its string slug. A slug that matches no category stops the run.
 
+The fix steps for failed jobs point to the dashboard of the app instead of a command on the server
+when the app has one, set with `mercalli.queue_dashboard`. `auto` (the default) takes
+[Queue Insights](https://github.com/SanderMuller/laravel-queue-insights) when it is installed: it
+reads failed jobs on every queue driver. Horizon sees only Redis queues, so it is never automatic.
+Vapor runs SQS and Laravel Cloud runs managed queues by default. Set `horizon` when the Laravel Cloud
+environment runs its queues on Redis with Horizon; the Vapor steps then keep the commands.
+
 The map itself opens on **Start here**. The amber **Something is broken?** node leads to a picker per
 kind of problem, and each one shows the parts that can cause it in red.
 

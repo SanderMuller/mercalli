@@ -35,7 +35,7 @@ final class CloudFixSteps
                 1. Open the environment in the Laravel Cloud dashboard: the queue workers show their processes and logs.
                 2. A queue that never empties: check that a worker listens on it. A job dispatched to a queue without a worker waits forever.
                 3. Too slow: add worker processes or replicas. Mind the database: each extra process opens its own connection.
-                4. Failed jobs: run `php artisan queue:failed` in the Commands tab of the environment, and `queue:retry <id>` after the fix.
+                4. FAILED_JOBS
                 5. A job that runs twice: it ran longer than the `retry_after` of the queue connection, so the queue delivered it again. Keep the job `timeout` below `retry_after`.
                 MD,
             'timeout' => <<<'MD'
@@ -101,8 +101,14 @@ final class CloudFixSteps
     /**
      * @return array<string, string> incident category slug → steps for the part of the Laravel Cloud preset
      */
-    public static function for(string $part): array
+    public static function for(string $part, ?QueueDashboard $queueDashboard = null): array
     {
-        return $part === 'database' ? FixSteps::cloudDatabase() : self::PARTS[$part] ?? [];
+        if ($part === 'database') {
+            return FixSteps::cloudDatabase();
+        }
+
+        $failedJobs = $queueDashboard?->failedJobsStep() ?? 'Failed jobs: run `php artisan queue:failed` in the Commands tab of the environment, and `queue:retry <id>` after the fix.';
+
+        return array_map(static fn (string $steps): string => str_replace('FAILED_JOBS', $failedJobs, $steps), self::PARTS[$part] ?? []);
     }
 }
