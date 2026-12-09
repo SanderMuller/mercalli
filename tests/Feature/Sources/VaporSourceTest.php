@@ -71,7 +71,7 @@ final class VaporSourceTest extends TestCase
         $this->assertStringNotContainsString('console.aws.amazon.com', $this->generated('vapor.c4'));
     }
 
-    public function test_an_environment_with_queues_off_has_no_queue_function_links(): void
+    public function test_an_environment_with_queues_off_has_no_queue_function_names_or_links(): void
     {
         config()->set('mercalli.vapor.region', 'eu-west-1');
         $this->project(['vapor.yml' => "id: 1\nname: sample\nenvironments:\n  production:\n    queues: false\n"]);
@@ -80,7 +80,7 @@ final class VaporSourceTest extends TestCase
         $vapor = $this->generated('vapor.c4');
 
         $this->assertStringContainsString('#/functions/vapor-sample-production-cli', $vapor);
-        $this->assertStringNotContainsString('functions/vapor-sample-production-queue', $vapor);
+        $this->assertStringNotContainsString('vapor-sample-production-queue', $vapor);
     }
 
     public function test_without_a_region_there_are_no_console_links(): void

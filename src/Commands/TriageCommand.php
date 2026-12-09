@@ -92,11 +92,8 @@ final class TriageCommand extends MercalliCommand
             $this->components->twoColumnDetail('Risk', OutputFormatter::escape($risk));
         }
 
-        $this->components->twoColumnDetail('Views', implode(' ', $match['views']));
-
-        if ($match['flows'] !== []) {
-            $this->components->twoColumnDetail('Flows', implode(' ', $match['flows']));
-        }
+        $this->links('Views', $match['views']);
+        $this->links('Flows', $match['flows']);
 
         if (! $withSteps) {
             return;
@@ -112,6 +109,24 @@ final class TriageCommand extends MercalliCommand
 
         if ($fix !== null) {
             $this->detail('How to fix', $fix);
+        }
+    }
+
+    /**
+     * Plain lines, because the console components shorten paths under the base path, which breaks a file:// link.
+     *
+     * @param  list<string>  $urls
+     */
+    private function links(string $label, array $urls): void
+    {
+        if ($urls === []) {
+            return;
+        }
+
+        $this->line("  {$label}");
+
+        foreach ($urls as $url) {
+            $this->line('    ' . OutputFormatter::escape($url));
         }
     }
 

@@ -167,7 +167,7 @@ final readonly class VaporSource implements Source
         }
 
         foreach (self::FUNCTION_SUFFIXES as $elementId => $suffix) {
-            $names = $this->perEnvironment($environments, static fn (VaporEnvironment $environment): string => "vapor-{$project}-{$environment->name}{$suffix}");
+            $names = $this->perEnvironment($environments, static fn (VaporEnvironment $environment): ?string => $suffix === '-queue' && ! $environment->hasQueues ? null : "vapor-{$project}-{$environment->name}{$suffix}");
 
             if ($names !== null) {
                 $builder->metadata($elementId, 'names', $names);

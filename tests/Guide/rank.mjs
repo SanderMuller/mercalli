@@ -13,6 +13,7 @@ const element = (id) => (elements[id] ??= { id, textContent: id === 'guide-data'
 
 vm.runInNewContext(script, {
   document: { getElementById: element, addEventListener() {}, activeElement: null },
+  window: { addEventListener() {} },
   location: { hash: `#q=${encodeURIComponent(query)}`, pathname: '/incident.html' },
   history: { replaceState() {} },
   URLSearchParams,
