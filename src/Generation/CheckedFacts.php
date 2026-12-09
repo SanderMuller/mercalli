@@ -16,7 +16,7 @@ final readonly class CheckedFacts
     public const string FILE = 'notes-checked.json';
 
     /** Metadata from notes.yml, or text from Mercalli itself: neither is a fact of the app. */
-    private const array NOT_FACTS = ['note', 'access', Notes::CONTACT, Notes::CHECKED];
+    private const array NOT_FACTS = ['note', 'access', Notes::CONTACT, Notes::CHANNEL, Notes::CHECKED];
 
     /**
      * @param  array<string, array{checked: string, facts: array<string, string>}>  $entries

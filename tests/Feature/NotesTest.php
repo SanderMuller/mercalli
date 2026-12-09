@@ -275,6 +275,69 @@ final class NotesTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_channels_reach_the_part_and_its_child_parts_in_the_views_and_triage(): void
+    {
+        $this->notes(<<<'YAML'
+            channels:
+              '#ops-alerts':
+                url: https://chat.example.com/ops-alerts
+                gets: Downtime alerts of the platform
+              '#deploys':
+                url: https://chat.example.com/deploys
+                gets: A message per deploy.
+              '#incidents':
+                url: https://chat.example.com/incidents
+                gets: Talk about a running incident.
+            gen:
+              channel: '#incidents'
+            gen.vapor:
+              channel: ['#ops-alerts', '#deploys', '#incidents']
+            gen.vapor.sqs:
+              channel: []
+            YAML);
+        $list = "- [#ops-alerts](https://chat.example.com/ops-alerts): Downtime alerts of the platform.\n- [#deploys](https://chat.example.com/deploys): A message per deploy.\n- [#incidents](https://chat.example.com/incidents): Talk about a running incident.";
+
+        $architecture = resolve(Generator::class)->generate(MercalliConfig::fromRepository(config()))->architecture;
+        $this->assertSame($list, $architecture->elements['gen.vapor.database']->metadata['channel'] ?? null);
+        $this->assertArrayNotHasKey('channel', $architecture->elements['gen.vapor.sqs']->metadata);
+        $this->assertSame('- [#incidents](https://chat.example.com/incidents): Talk about a running incident.', $architecture->elements['gen.operator']->metadata['channel'] ?? null);
+        $this->assertArrayNotHasKey('downtime', new Triage($architecture, null, 'map.html#')->partWords($architecture->elements['gen.vapor.database']));
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $this->assertStringContainsString('**Channels:**', $this->generated('incidents.c4'));
+        $this->assertStringContainsString('- [#deploys](https://chat.example.com/deploys): A message per deploy.', $this->generated('incidents.c4'));
+
+        Artisan::call('mercalli:triage', ['symptom' => ['deadlock found'], '--json' => true]);
+        /** @var array{matches: list<array{parts: list<array{id: string, channels: string, facts: array<string, string>}>}>} $report */
+        $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        $parts = array_column($report['matches'][0]['parts'], null, 'id');
+        $this->assertSame($list, $parts['gen.vapor.database']['channels'] ?? null);
+        $this->assertArrayNotHasKey('channel', $parts['gen.vapor.database']['facts'] ?? []);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function invalidChannels(): iterable
+    {
+        yield 'an unknown channel' => ["channels:\n  '#ops':\n    url: https://chat.example.com/ops\n    gets: Alerts.\ngen.vapor:\n  channel: '#opz'\n", 'entry gen.vapor: channel names unknown channels: #opz. Add them under channels, or use one of: #ops.'];
+        yield 'a channel without what it gets' => ["channels:\n  '#ops':\n    url: https://chat.example.com/ops\n", "the channel '#ops' under channels needs an http or https url, and gets: what messages it gets."];
+        yield 'a channel with a url that is not http' => ["channels:\n  '#ops':\n    url: slack://ops\n    gets: Alerts.\n", "the channel '#ops' under channels needs an http or https url"];
+        yield 'a channel as text' => ["channels:\n  '#ops': https://chat.example.com/ops\n", 'channels must map a channel name to its url and what it gets.'];
+        yield 'a typo in a channel key' => ["channels:\n  '#ops':\n    link: https://chat.example.com/ops\n    gets: Alerts.\n", 'channels must map a channel name to its url and what it gets.'];
+        yield 'a channel that is not text' => ["channels:\n  '#ops':\n    url: https://chat.example.com/ops\n    gets: Alerts.\ngen.vapor:\n  channel: {name: '#ops'}\n", 'entry gen.vapor: channel must name a channel under channels, or a list of them.'];
+    }
+
+    #[DataProvider('invalidChannels')]
+    public function test_invalid_channels_stop_the_run(string $yaml, string $message): void
+    {
+        $this->notes($yaml);
+
+        $this->command('mercalli:generate')
+            ->expectsOutputToContain($message)
+            ->assertFailed();
+    }
+
     private function notes(string $yaml): void
     {
         file_put_contents("{$this->workspace}/architecture/notes.yml", $yaml);
