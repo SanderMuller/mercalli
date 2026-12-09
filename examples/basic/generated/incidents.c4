@@ -340,7 +340,7 @@ views {
       1. Open the environment in the Laravel Cloud dashboard. The metrics of the cluster show CPU, memory and replicas; the logs show each failed request or job.
       2. CPU or memory at the limit: scale the cluster to a larger size, or allow more replicas.
       3. Slow first requests after a quiet period: the environment hibernates. Turn hibernation off for production.
-      4. Errors that started with a deploy: deploy the previous commit again, then fix the code.
+      4. Errors that started with a deploy: deploy a fix. Deploy the previous commit again when the impact is severe and the fix takes too long.
 
       ### Queue workers (Laravel Cloud worker processes)
 
@@ -349,7 +349,7 @@ views {
       1. Open the environment in the Laravel Cloud dashboard. The metrics of the cluster show CPU, memory and replicas; the logs show each failed request or job.
       2. CPU or memory at the limit: scale the cluster to a larger size, or allow more replicas.
       3. Slow first requests after a quiet period: the environment hibernates. Turn hibernation off for production.
-      4. Errors that started with a deploy: deploy the previous commit again, then fix the code.
+      4. Errors that started with a deploy: deploy a fix. Deploy the previous commit again when the impact is severe and the fix takes too long.
 
       Back to [[view:gen_incidents]]
     '''
@@ -383,7 +383,7 @@ views {
       1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
       2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `cli-memory` in vapor.yml and deploy.
       3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
-      4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
+      4. Errors that started with a deploy: deploy a fix. Roll back with `vapor rollback <environment>` when the impact is severe and the fix takes too long.
 
       ### HTTP function (AWS Lambda)
 
@@ -398,7 +398,7 @@ views {
       1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
       2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `memory` in vapor.yml and deploy.
       3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
-      4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
+      4. Errors that started with a deploy: deploy a fix. Roll back with `vapor rollback <environment>` when the impact is severe and the fix takes too long.
       5. A 502 with no error in the app: the response is larger than the 6 MB that Lambda allows, or the function crashed before it answered. Stream large files from storage instead of returning them.
       6. Slow first requests after a quiet period: cold starts. Keep containers warm with `warm` in vapor.yml.
 
@@ -415,7 +415,7 @@ views {
       1. Open the function in the AWS console (Lambda → Functions: search for `vapor-<project>-<environment>`; the CLI and Queue functions end in `-cli` and `-queue`) or the environment in the Vapor dashboard. On the Monitoring tab, compare Errors, Throttles, Duration and ConcurrentExecutions with the start of the incident. The log group `/aws/lambda/<function name>` in CloudWatch holds each failed invocation.
       2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `queue-memory` in vapor.yml and deploy.
       3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
-      4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
+      4. Errors that started with a deploy: deploy a fix. Roll back with `vapor rollback <environment>` when the impact is severe and the fix takes too long.
 
       Back to [[view:gen_incidents]]
     '''
@@ -466,7 +466,7 @@ views {
       1. Open the environment in the Laravel Cloud dashboard and then its database: compare CPU, connections and storage with the start of the incident.
       2. Lock waits or deadlocks: connect to the database and run `SHOW FULL PROCESSLIST;` for the queries that run and wait, and `SHOW ENGINE INNODB STATUS;` (sections TRANSACTIONS and LATEST DETECTED DEADLOCK) for the transaction that holds the lock. On PostgreSQL: `SELECT pid, state, wait_event, query FROM pg_stat_activity;`. Stop a query with `KILL <id>;` (PostgreSQL: `SELECT pg_terminate_backend(<pid>);`).
       3. Too many connections, or CPU at the limit: scale the database in the dashboard, or lower the number of app replicas and queue workers.
-      4. Slow queries that started with a deploy: deploy the previous commit again, then fix the query or add the index.
+      4. Slow queries that started with a deploy: check first with step 2 whether a migration of that deploy still runs, or another long query loads the database. A rollback does not stop a running query or migration, and it does not undo a migration. When the new code causes the slow queries, deploy a fix: the query or an index. Deploy the previous commit again only when the impact is severe and the fix takes too long.
 
       Back to [[view:gen_incidents]]
     '''
@@ -539,7 +539,7 @@ views {
       2. Lock waits or deadlocks: connect to the database and run `SHOW FULL PROCESSLIST;` for the queries that run and wait, and `SHOW ENGINE INNODB STATUS;` (sections TRANSACTIONS and LATEST DETECTED DEADLOCK) for the transaction that holds the lock. On PostgreSQL: `SELECT pid, state, wait_event, query FROM pg_stat_activity;`. On RDS MySQL, stop a query of another user with `CALL mysql.rds_kill(<id>);`.
       3. Too many connections: every Lambda container holds its own connection, so the concurrency of the HTTP, queue and CLI functions together can pass `max_connections`. Lower `concurrency` or `queue-concurrency` in vapor.yml, or put an RDS Proxy in front of the database.
       4. CPU or memory at the limit: scale the database to a larger instance class in the Vapor dashboard. Expect a short failover or restart.
-      5. Slow queries that started with a deploy: roll back to the previous release with `vapor rollback <environment>`, then fix the query or add the index.
+      5. Slow queries that started with a deploy: check first with step 2 whether a migration of that deploy still runs, or another long query loads the database. A rollback does not stop a running query or migration, and it does not undo a migration. When the new code causes the slow queries, deploy a fix: the query or an index. Roll back with `vapor rollback <environment>` only when the impact is severe and the fix takes too long.
 
       Back to [[view:gen_incidents]]
     '''

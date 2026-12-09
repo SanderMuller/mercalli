@@ -54,9 +54,13 @@ return [
     | The AWS region of the Vapor project, for example eu-west-1. Vapor does not write it in
     | vapor.yml. With a region, the Vapor functions link to their page and their logs in the AWS
     | console. Null gives no console links.
+    |
+    | `commands` false keeps `vapor command` out of the steps: they point to the CloudWatch logs and
+    | the database instead, for teams that do not run commands on the server during an incident.
     */
     'vapor' => [
         'region' => null,
+        'commands' => true,
     ],
 
     /*

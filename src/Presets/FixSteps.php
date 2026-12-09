@@ -8,9 +8,14 @@ namespace SanderMuller\Mercalli\Presets;
  */
 final class FixSteps
 {
+    /** The failed-job step when there is no dashboard and the team runs no commands on the server. */
+    public const string FAILED_JOBS_TABLE = 'Failed jobs: the failed jobs table of the database (`failed_jobs` by default) lists them, with their exception.';
+
     private const string MYSQL_LOCKS = <<<'MD'
         Lock waits or deadlocks: connect to the database and run `SHOW FULL PROCESSLIST;` for the queries that run and wait, and `SHOW ENGINE INNODB STATUS;` (sections TRANSACTIONS and LATEST DETECTED DEADLOCK) for the transaction that holds the lock. On PostgreSQL: `SELECT pid, state, wait_event, query FROM pg_stat_activity;`.
         MD;
+
+    private const string SLOW_AFTER_DEPLOY = 'Slow queries that started with a deploy: check first with step 2 whether a migration of that deploy still runs, or another long query loads the database. A rollback does not stop a running query or migration, and it does not undo a migration. When the new code causes the slow queries, deploy a fix: the query or an index.';
 
     private const string HALFWAY_MIGRATION = <<<'MD'
         1. Read the output of the failing step in the deployment log: the migration and the SQL error.
@@ -24,7 +29,7 @@ final class FixSteps
         2. MYSQL_LOCKS On RDS MySQL, stop a query of another user with `CALL mysql.rds_kill(<id>);`.
         3. Too many connections: every Lambda container holds its own connection, so the concurrency of the HTTP, queue and CLI functions together can pass `max_connections`. Lower `concurrency` or `queue-concurrency` in vapor.yml, or put an RDS Proxy in front of the database.
         4. CPU or memory at the limit: scale the database to a larger instance class in the Vapor dashboard. Expect a short failover or restart.
-        5. Slow queries that started with a deploy: roll back to the previous release with `vapor rollback <environment>`, then fix the query or add the index.
+        5. SLOW_AFTER_DEPLOY Roll back with `vapor rollback <environment>` only when the impact is severe and the fix takes too long.
         MD;
 
     public const string VAPOR_MIGRATION = self::HALFWAY_MIGRATION . "\n" . <<<'MD'
@@ -35,7 +40,7 @@ final class FixSteps
         1. Open the environment in the Laravel Cloud dashboard and then its database: compare CPU, connections and storage with the start of the incident.
         2. MYSQL_LOCKS Stop a query with `KILL <id>;` (PostgreSQL: `SELECT pg_terminate_backend(<pid>);`).
         3. Too many connections, or CPU at the limit: scale the database in the dashboard, or lower the number of app replicas and queue workers.
-        4. Slow queries that started with a deploy: deploy the previous commit again, then fix the query or add the index.
+        4. SLOW_AFTER_DEPLOY Deploy the previous commit again only when the impact is severe and the fix takes too long.
         MD;
 
     public const string CLOUD_MIGRATION = self::HALFWAY_MIGRATION . "\n" . <<<'MD'
@@ -77,7 +82,7 @@ final class FixSteps
      */
     public static function vaporDatabase(): array
     {
-        return ['database' => self::withLocks(self::VAPOR_DATABASE), 'migration' => self::VAPOR_MIGRATION];
+        return ['database' => self::expand(self::VAPOR_DATABASE), 'migration' => self::VAPOR_MIGRATION];
     }
 
     /**
@@ -85,11 +90,11 @@ final class FixSteps
      */
     public static function cloudDatabase(): array
     {
-        return ['database' => self::withLocks(self::CLOUD_DATABASE), 'migration' => self::CLOUD_MIGRATION];
+        return ['database' => self::expand(self::CLOUD_DATABASE), 'migration' => self::CLOUD_MIGRATION];
     }
 
-    private static function withLocks(string $steps): string
+    private static function expand(string $steps): string
     {
-        return str_replace('MYSQL_LOCKS', self::MYSQL_LOCKS, $steps);
+        return str_replace(['MYSQL_LOCKS', 'SLOW_AFTER_DEPLOY'], [self::MYSQL_LOCKS, self::SLOW_AFTER_DEPLOY], $steps);
     }
 }

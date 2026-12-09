@@ -14,7 +14,7 @@ final class VaporFixSteps
         1. LAMBDA_METRICS
         2. Out of memory: the log shows `Runtime exited` or a `Max Memory Used` equal to the memory size. Raise `MEMORY_KEY` in vapor.yml and deploy.
         3. Throttles: all functions in the AWS account and region share one concurrency limit. One function that scales up can starve the others. Cap the busy function in vapor.yml (`concurrency` for HTTP, `queue-concurrency` for the queue), or ask AWS for a higher limit in Service Quotas.
-        4. Errors that started with a deploy: roll back with `vapor rollback <environment>`, then fix the code.
+        4. Errors that started with a deploy: deploy a fix. Roll back with `vapor rollback <environment>` when the impact is severe and the fix takes too long.
         MD;
 
     private const array PARTS = [
@@ -53,11 +53,11 @@ final class VaporFixSteps
             'compute' => self::COMPUTE,
             'deploy' => <<<'MD'
                 1. Open the deployment in the Vapor dashboard: it shows the output of each deploy hook. The first hook that fails stops the deploy, and the old release keeps serving.
-                2. Run the hook again by hand to read the full error: `vapor command <environment> --command="<the hook>"`.
+                2. HOOK_ERROR
                 3. A hook that stops without an error ran into `cli-timeout` in vapor.yml.
                 MD,
             'scheduler' => <<<'MD'
-                1. `vapor command <environment> --command="schedule:list"` shows the tasks and their next run. The CloudWatch log of the CLI function shows each `schedule:run`.
+                1. SCHEDULE_LIST
                 2. A task that did not run: an earlier task in the same minute ran longer than `cli-timeout`, or `withoutOverlapping()` holds a lock that a crashed run left behind. The lock lives in the cache store, and expires after its expiry time.
                 3. A task that ran twice: use `onOneServer()`, and a cache store that all containers share (DynamoDB or Redis, not `array` or `file`).
                 MD,
@@ -115,7 +115,7 @@ final class VaporFixSteps
                 1. Read the failing step in the deployment of the Vapor dashboard, or in the CI log that ran `vapor deploy`: build, asset upload, hooks or activation.
                 2. Build fails: the build steps of vapor.yml (composer, npm) fail the same way on your machine with the same lock files.
                 3. The release is too large for Lambda: deploy as a Docker image (`runtime: docker` in vapor.yml), or remove files from the build.
-                4. Errors start right after the deploy: `vapor rollback <environment>` brings back the previous release. The database keeps the migrations that ran.
+                4. Errors start right after the deploy: deploy a fix. When the impact is severe and the fix takes too long, `vapor rollback <environment>` brings back the previous release. The database keeps the migrations that ran.
                 MD,
         ],
     ];
@@ -135,9 +135,10 @@ final class VaporFixSteps
     }
 
     /**
+     * @param  bool  $commands  whether a step may tell people to run `vapor command`
      * @return array<string, string> incident category slug → steps for the part of the Vapor preset
      */
-    public static function for(string $part, ?QueueDashboard $queueDashboard): array
+    public static function for(string $part, ?QueueDashboard $queueDashboard, bool $commands): array
     {
         if ($part === 'database') {
             return FixSteps::vaporDatabase();
@@ -149,7 +150,9 @@ final class VaporFixSteps
             $steps[$slug] = strtr($text, [
                 'LAMBDA_METRICS' => self::LAMBDA_METRICS,
                 'MEMORY_KEY' => ['http_lambda' => 'memory', 'queue_lambda' => 'queue-memory', 'cli_lambda' => 'cli-memory'][$part] ?? 'memory',
-                'FAILED_JOBS' => $queueDashboard?->failedJobsStep() ?? 'Failed jobs: `vapor command <environment> --command="queue:failed"` lists them, `queue:retry <id>` runs one again after the fix.',
+                'FAILED_JOBS' => $queueDashboard?->failedJobsStep() ?? ($commands ? 'Failed jobs: `vapor command <environment> --command="queue:failed"` lists them, `queue:retry <id>` runs one again after the fix.' : FixSteps::FAILED_JOBS_TABLE),
+                'HOOK_ERROR' => $commands ? 'Run the hook again by hand to read the full error: `vapor command <environment> --command="<the hook>"`.' : 'The CloudWatch log of the CLI function has the full error: the deploy hooks run there.',
+                'SCHEDULE_LIST' => $commands ? '`vapor command <environment> --command="schedule:list"` shows the tasks and their next run. The CloudWatch log of the CLI function shows each `schedule:run`.' : 'The CloudWatch log of the CLI function shows each `schedule:run` and the tasks it started. The schedule itself is in `routes/console.php` or the console kernel.',
             ]);
         }
 

@@ -12,7 +12,7 @@ final class CloudFixSteps
         1. Open the environment in the Laravel Cloud dashboard. The metrics of the cluster show CPU, memory and replicas; the logs show each failed request or job.
         2. CPU or memory at the limit: scale the cluster to a larger size, or allow more replicas.
         3. Slow first requests after a quiet period: the environment hibernates. Turn hibernation off for production.
-        4. Errors that started with a deploy: deploy the previous commit again, then fix the code.
+        4. Errors that started with a deploy: deploy a fix. Deploy the previous commit again when the impact is severe and the fix takes too long.
         MD;
 
     private const array PARTS = [

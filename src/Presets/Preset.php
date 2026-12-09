@@ -29,8 +29,8 @@ interface Preset
     /** The page in the app for failed jobs, when the app has one. */
     public function queueDashboard(): ?QueueDashboard;
 
-    /** How to run an artisan command in an environment of this platform, as Markdown. */
-    public function artisan(string $command): string;
+    /** How to run an artisan command in an environment of this platform, as Markdown; null when the team runs no commands there. */
+    public function artisan(string $command): ?string;
 
     /** The element that runs queued jobs. */
     public function workerId(): string;
