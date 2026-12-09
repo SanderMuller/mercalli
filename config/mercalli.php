@@ -60,6 +60,17 @@ return [
     ],
 
     /*
+    | The page in the app that lists failed jobs and retries them: 'queue-insights'
+    | (sandermuller/laravel-queue-insights), 'horizon' (laravel/horizon), 'auto' or null. With one,
+    | the fix steps for failed jobs point there instead of to a command on the server. 'auto' takes
+    | Queue Insights when the app has it: it works on every queue driver. Horizon sees only Redis
+    | queues, so it is never automatic: set 'horizon' when the Laravel Cloud environment runs its
+    | queues on Redis with Horizon. Vapor runs SQS, so its steps keep the commands then. Null keeps
+    | the commands everywhere.
+    */
+    'queue_dashboard' => 'auto',
+
+    /*
     | Package → integration names, merged over Mercalli's own map. Example:
     | 'acme/lms-client' => 'LMS',
     */

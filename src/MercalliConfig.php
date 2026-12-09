@@ -6,6 +6,7 @@ use Illuminate\Contracts\Config\Repository;
 use SanderMuller\Mercalli\Exceptions\InvalidConfig;
 use SanderMuller\Mercalli\Presets\LaravelCloudPreset;
 use SanderMuller\Mercalli\Presets\Preset;
+use SanderMuller\Mercalli\Presets\QueueDashboard;
 use SanderMuller\Mercalli\Presets\VaporPreset;
 use SanderMuller\Mercalli\Viewer\StartPage;
 
@@ -36,8 +37,13 @@ final readonly class MercalliConfig
 
     public static function fromRepository(Repository $config): self
     {
-        $primary = self::preset($config->get('mercalli.hosting.primary'), 'primary');
-        $secondary = self::preset($config->get('mercalli.hosting.secondary'), 'secondary');
+        $queueDashboard = QueueDashboard::fromConfig($config);
+        $primary = self::preset($config->get('mercalli.hosting.primary'), 'primary', $queueDashboard);
+        $secondary = self::preset($config->get('mercalli.hosting.secondary'), 'secondary', $queueDashboard);
+
+        if ($queueDashboard?->isHorizon() === true && $primary !== null && $primary->queueDashboard() === null && $secondary?->queueDashboard() === null) {
+            throw new InvalidConfig("mercalli.queue_dashboard is 'horizon', but Horizon sees only Redis queues and Vapor runs SQS. Use 'queue-insights' or null.");
+        }
 
         if ($primary === null && $secondary !== null) {
             throw new InvalidConfig('mercalli.hosting.secondary needs a primary platform.');
@@ -118,7 +124,7 @@ final readonly class MercalliConfig
         return $this->sources[$key] ?? false;
     }
 
-    private static function preset(mixed $key, string $role): ?Preset
+    private static function preset(mixed $key, string $role, ?QueueDashboard $queueDashboard): ?Preset
     {
         if ($key === null) {
             return null;
@@ -130,7 +136,8 @@ final readonly class MercalliConfig
             throw new InvalidConfig("mercalli.hosting.{$role} must be '{$known}' or null.");
         }
 
-        return new (self::PRESETS[$key])();
+        // Vapor runs only SQS queues, which Horizon cannot see.
+        return new (self::PRESETS[$key])($key === 'vapor' && $queueDashboard?->isHorizon() === true ? null : $queueDashboard);
     }
 
     /**

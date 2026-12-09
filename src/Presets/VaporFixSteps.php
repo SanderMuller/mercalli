@@ -41,7 +41,7 @@ final class VaporFixSteps
                 1. Open the queue in the AWS console (SQS → Queues). ApproximateNumberOfMessagesVisible is the backlog, ApproximateAgeOfOldestMessage is how long the oldest job waits. In the Monitoring tab of the Queue function, Throttles above zero means it cannot take more jobs.
                 2. A queue that never empties: check that `queues:` in vapor.yml lists it. Vapor only runs the queues that vapor.yml lists, so a job dispatched to another queue waits forever.
                 3. Too slow: raise `queue-concurrency` in vapor.yml. Mind the database: each extra container opens its own connection.
-                4. Failed jobs: `vapor command <environment> --command="queue:failed"` lists them, `queue:retry <id>` runs one again after the fix.
+                4. FAILED_JOBS
                 5. A job that runs twice: it ran longer than `queue-timeout`, so SQS delivered it again. Raise `queue-timeout`, or split the job.
                 MD,
             'timeout' => <<<'MD'
@@ -137,7 +137,7 @@ final class VaporFixSteps
     /**
      * @return array<string, string> incident category slug → steps for the part of the Vapor preset
      */
-    public static function for(string $part): array
+    public static function for(string $part, ?QueueDashboard $queueDashboard = null): array
     {
         if ($part === 'database') {
             return FixSteps::vaporDatabase();
@@ -149,6 +149,7 @@ final class VaporFixSteps
             $steps[$slug] = strtr($text, [
                 'LAMBDA_METRICS' => self::LAMBDA_METRICS,
                 'MEMORY_KEY' => ['http_lambda' => 'memory', 'queue_lambda' => 'queue-memory', 'cli_lambda' => 'cli-memory'][$part] ?? 'memory',
+                'FAILED_JOBS' => $queueDashboard?->failedJobsStep() ?? 'Failed jobs: `vapor command <environment> --command="queue:failed"` lists them, `queue:retry <id>` runs one again after the fix.',
             ]);
         }
 
