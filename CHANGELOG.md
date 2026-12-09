@@ -2,6 +2,13 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.6](https://github.com/SanderMuller/mercalli/compare/v0.1.5...v0.1.6) (2026-12-09)
+
+
+### Bug Fixes
+
+* follow the address in the guide, full triage links, no queue function without queues ([#22](https://github.com/SanderMuller/mercalli/issues/22)) ([e6a776a](https://github.com/SanderMuller/mercalli/commit/e6a776ac4290a76330b4fbacddfd75db49dbf857))
+
 ## [0.1.5](https://github.com/SanderMuller/mercalli/compare/v0.1.4...v0.1.5) (2026-12-09)
 
 
