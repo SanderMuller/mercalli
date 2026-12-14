@@ -2,6 +2,13 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.7](https://github.com/SanderMuller/mercalli/compare/v0.1.6...v0.1.7) (2026-12-14)
+
+
+### Bug Fixes
+
+* **schedule:** show the options of a scheduled command in the map and the guide ([#24](https://github.com/SanderMuller/mercalli/issues/24)) ([99a14cb](https://github.com/SanderMuller/mercalli/commit/99a14cb144ac5d9034c32370e5666a8011f47340))
+
 ## [0.1.6](https://github.com/SanderMuller/mercalli/compare/v0.1.5...v0.1.6) (2026-12-09)
 
 
