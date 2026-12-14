@@ -60,7 +60,7 @@ final readonly class PartAccess
             $element->id === self::APP . '.jobs' => "The job classes of the app. {$failedJobs}",
             $element->id === self::APP . '.ai', $parent === self::APP . '.ai' => 'The agent classes of the app (see `agents`). The provider itself, with its dashboard and keys, is under Integrations → AI.',
             $element->id === VaporSource::ID . '.github_actions' => 'The Actions tab of the GitHub repository of the app: each run of the workflows, with the log of each step.',
-            $parent === ScheduleSource::ID => "The task `{$element->title}` in the schedule of the app (`routes/console.php` or the console kernel)." . self::runByHand($element->title, $artisan),
+            $parent === ScheduleSource::ID => self::task($element, $artisan),
             $parent === DisksSource::ID => "The disk `{$element->title}` in `config/filesystems.php`. Its settings name the bucket, container or path; the credentials come from the environment settings of the app.",
             $parent === self::APP . '.jobs' => self::classes($element) . " {$failedJobs}",
             $parent !== null && in_array(Id::name($parent), self::CLASS_GROUPS, true) && Id::parent($parent) === self::APP => self::classes($element),
@@ -72,13 +72,30 @@ final readonly class PartAccess
     /**
      * @param  Closure(string): ?string  $artisan
      */
-    private static function runByHand(string $task, Closure $artisan): string
+    private static function task(Element $element, Closure $artisan): string
     {
-        if ($artisan('schedule:list') === null) {
-            return '';
+        $commands = isset($element->metadata['command']) ? explode(', ', $element->metadata['command']) : [$element->title];
+        $hidden = str_contains($element->metadata['command'] ?? '', '…');
+        $text = "The task `{$element->title}` in the schedule of the app (`routes/console.php` or the console kernel).";
+
+        if ($commands !== [$element->title]) {
+            $text .= ' The schedule runs it as `' . implode('` and as `', $commands) . '`.';
         }
 
-        return " {$artisan('schedule:list')} shows when it runs next. When the task is an artisan command that did not run and is safe to run twice, run it once by hand: {$artisan($task)}.";
+        if ($hidden) {
+            $text .= ' `…` stands for values and arguments that the map leaves out, because they can hold secrets.';
+        }
+
+        if ($artisan('schedule:list') === null) {
+            return $text;
+        }
+
+        $runs = implode(' or ', array_map(static fn (string $command): string => (string) $artisan($command), $commands));
+        $values = $hidden ? ' and the full command' : '';
+        $run = count($commands) === 1 ? 'run it' : 'run the command of the missed run';
+        $fill = $hidden ? ', with the values of the full command in place of `…`' : '';
+
+        return "{$text} {$artisan('schedule:list')} shows when it runs next{$values}. When the task is an artisan command that did not run and is safe to run twice, {$run} once by hand{$fill}: {$runs}.";
     }
 
     private static function classes(Element $element): string

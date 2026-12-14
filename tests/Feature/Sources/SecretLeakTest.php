@@ -26,6 +26,7 @@ final class SecretLeakTest extends TestCase
         Route::setRoutes(new RouteCollection());
         Route::post('mollie/webhook', 'App\Http\Controllers\Mollie\WebhookController@handle');
         resolve(Schedule::class)->command('sync:lms --api-key=schedule-secret')->hourly();
+        resolve(Schedule::class)->command('reports:send --password schedule-secret "\'--schedule-secret\'"', ['schedule-secret', '--msg' => "it's --schedule-secret"])->daily();
         resolve(Schedule::class)->exec('TOKEN="Bearer exec-secret" ./sync.sh')->daily();
 
         $this->project([
@@ -51,6 +52,7 @@ final class SecretLeakTest extends TestCase
         $model = implode("\n", $this->snapshot());
 
         $this->assertStringContainsString("deployHooks 'migrate, cache:warm'", $model);
+        $this->assertStringContainsString("command 'reports:send --password … --msg=…'", $model);
 
         foreach (self::SECRETS as $secret) {
             $this->assertStringNotContainsString($secret, $model);
