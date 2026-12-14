@@ -16,8 +16,9 @@ use SanderMuller\Mercalli\Sources\CommandName;
 use SanderMuller\Mercalli\Sources\Source;
 
 /**
- * One scheduler element with the scheduled tasks as children: command names and cron expressions,
- * never arguments. Reads the same Schedule that schedule:list reads.
+ * One scheduler element with the scheduled tasks as children: command names, cron expressions and
+ * the option names that each task runs with, never their values. Reads the same Schedule that
+ * schedule:list reads.
  */
 final readonly class ScheduleSource implements Source
 {
@@ -49,14 +50,20 @@ final readonly class ScheduleSource implements Source
         $origin = Origin::source('schedule');
         $builder->element(new Element(self::ID, 'component', 'Scheduled tasks', 'Tasks of the Laravel scheduler.', tags: ['incident-scheduler']), $origin);
 
-        foreach ($this->tasks() as $name => $expressions) {
+        foreach ($this->tasks() as $name => $task) {
             $name = (string) $name;
-            $builder->element(new Element(Id::child(self::ID, $name), 'component', $name, tags: ['incident-scheduler'], metadata: ['schedule' => implode(', ', $expressions)]), $origin);
+            $metadata = ['schedule' => implode(', ', $task['expressions'])];
+
+            if ($task['commands'] !== [] && $task['commands'] !== [$name]) {
+                $metadata['command'] = implode(', ', $task['commands']);
+            }
+
+            $builder->element(new Element(Id::child(self::ID, $name), 'component', $name, tags: ['incident-scheduler'], metadata: $metadata), $origin);
         }
     }
 
     /**
-     * @return array<string, list<string>> task name → cron expressions, sorted by name
+     * @return array<string, array{expressions: list<string>, commands: list<string>}> task name → cron expressions and commands, sorted by name
      */
     private function tasks(): array
     {
@@ -72,17 +79,29 @@ final readonly class ScheduleSource implements Source
             }
 
             $ids[$id] = $name;
-            $tasks[$name][] = $event->repeatSeconds === null ? $event->expression : "{$event->expression} every {$event->repeatSeconds}s";
+            $tasks[$name]['expressions'][] = $event->repeatSeconds === null ? $event->expression : "{$event->expression} every {$event->repeatSeconds}s";
+            $tasks[$name]['commands'] ??= [];
+
+            if (! $event instanceof CallbackEvent) {
+                $tasks[$name]['commands'][] = CommandName::withOptions((string) $event->command);
+            }
         }
 
         ksort($tasks);
 
-        return array_map(static function (array $expressions): array {
-            $expressions = array_values(array_unique($expressions));
-            sort($expressions);
+        return array_map(static fn (array $task): array => array_map(self::sorted(...), $task), $tasks);
+    }
 
-            return $expressions;
-        }, $tasks);
+    /**
+     * @param  list<string>  $values
+     * @return list<string>
+     */
+    private static function sorted(array $values): array
+    {
+        $values = array_unique($values);
+        sort($values);
+
+        return $values;
     }
 
     private function name(Event $event): string

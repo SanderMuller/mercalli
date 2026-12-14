@@ -18,7 +18,7 @@ The change touches one of these:
 - hosting: `vapor.yml` (environments, memory, timeouts, queues, database, cache, storage, firewall,
   build steps, deploy hooks) or the Laravel Cloud setup;
 - queues: a new queue, or a job that moves to another queue;
-- the schedule: a task is added, removed or renamed;
+- the schedule: a task is added, removed or renamed, or the options it runs with change;
 - route groups: a route with a new first URI segment or a new host (a new route inside an existing
   group changes nothing, unless its controller namespace names an integration);
 - integrations: an integration package, a `services` config key, an integration namespace or listener;
