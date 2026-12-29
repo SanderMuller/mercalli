@@ -2,6 +2,14 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.9](https://github.com/SanderMuller/mercalli/compare/v0.1.8...v0.1.9) (2026-12-29)
+
+
+### Features
+
+* **viewer:** hide the relations button on elements without relations ([#39](https://github.com/SanderMuller/mercalli/issues/39)) ([b15cecf](https://github.com/SanderMuller/mercalli/commit/b15cecf5aa29c754e19a724116a21b98989ba1cc))
+* **viewer:** make the map quicker to read and use ([#41](https://github.com/SanderMuller/mercalli/issues/41)) ([20e6c90](https://github.com/SanderMuller/mercalli/commit/20e6c90bef0a51c50ccb871f36ecc2d9f51ec3ac))
+
 ## [0.1.8](https://github.com/SanderMuller/mercalli/compare/v0.1.7...v0.1.8) (2026-12-29)
 
 
