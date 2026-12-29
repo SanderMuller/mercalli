@@ -51,6 +51,19 @@ return [
     ],
 
     /*
+    | The environment whose schedule the map shows, for example 'production'. Null shows the schedule
+    | of the machine that generates the map, which often differs. With an environment, Mercalli loads
+    | the schedule in a second artisan process under that name. The config values there are still
+    | those of this machine: put the ones that the schedule depends on in `config`, with the value
+    | they have in that environment. Put no secrets in it. Example:
+    | 'config' => ['services.cron.is_enabled' => true],
+    */
+    'schedule' => [
+        'environment' => null,
+        'config' => [],
+    ],
+
+    /*
     | The AWS region of the Vapor project, for example eu-west-1. Vapor does not write it in
     | vapor.yml. With a region, the Vapor functions link to their page and their logs in the AWS
     | console. Null gives no console links.

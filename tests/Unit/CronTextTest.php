@@ -30,7 +30,8 @@ final class CronTextTest extends TestCase
         yield 'step that does not divide the day' => ['0 */5 * * *', 'on `0 */5 * * *` (Europe/Amsterdam)'];
         yield 'every minute of a stepped hour' => ['* */3 * * *', 'on `* */3 * * *` (Europe/Amsterdam)'];
         yield 'twice daily' => ['0 1,13 * * *', 'on `0 1,13 * * *` (Europe/Amsterdam)'];
-        yield 'weekdays' => ['0 8 * * 1-5', 'on `0 8 * * 1-5` (Europe/Amsterdam)'];
+        yield 'weekdays' => ['0 8 * * 1-5', 'every weekday at 08:00 (Europe/Amsterdam)'];
+        yield 'some days of the week' => ['0 8 * * 1,3', 'on `0 8 * * 1,3` (Europe/Amsterdam)'];
         yield 'day of the month or of the week' => ['0 0 1 * 1', 'on `0 0 1 * 1` (Europe/Amsterdam)'];
         yield 'yearly' => ['0 0 1 1 *', 'on `0 0 1 1 *` (Europe/Amsterdam)'];
     }
