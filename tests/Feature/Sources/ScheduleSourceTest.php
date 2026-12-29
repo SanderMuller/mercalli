@@ -105,7 +105,7 @@ final class ScheduleSourceTest extends TestCase
     public function test_tasks_are_children_of_the_scheduler_with_their_frequency_and_no_argument_values(): void
     {
         $schedule = resolve(Schedule::class);
-        $schedule->command('reports:send --token=schedule-secret')->dailyAt('06:00');
+        $schedule->command('reports:send --token=schedule-secret')->dailyAt('06:00')->timezone('Europe/Amsterdam');
         $schedule->command('reports:send --token=other')->hourly();
         $schedule->exec('/usr/bin/backup --password=exec-secret')->daily();
         $schedule->job(new PruneSessions())->everyFiveMinutes();
@@ -119,6 +119,9 @@ final class ScheduleSourceTest extends TestCase
         $this->assertStringContainsString("reports_send = component 'reports:send'", $app);
         $this->assertStringContainsString("schedule '0 * * * *, 0 6 * * *'", $app);
         $this->assertStringContainsString("schedule '* * * * * every 30s'", $app);
+        $this->assertStringContainsString("description 'Runs daily at 06:00 (Europe/Amsterdam) and every hour.'", $app);
+        $this->assertStringContainsString("description 'Runs daily at 00:00 (UTC).'", $app);
+        $this->assertStringContainsString("description 'Runs every 30 seconds.'", $app);
         $this->assertStringContainsString("backup = component 'backup'", $app);
         $this->assertStringContainsString("PruneSessions = component 'PruneSessions'", $app);
         $this->assertStringContainsString("warm-cache = component 'warm-cache'", $app);
@@ -131,6 +134,17 @@ final class ScheduleSourceTest extends TestCase
         $this->assertStringNotContainsString('exec-secret', $app);
         $this->assertStringNotContainsString('--token=other', $app);
         $this->assertStringNotContainsString('/usr/bin', $app);
+    }
+
+    public function test_a_long_list_of_tasks_gets_small_cards_with_room_for_the_schedule(): void
+    {
+        foreach (range(1, 13) as $number) {
+            resolve(Schedule::class)->command("reports:send-{$number}")->daily();
+        }
+
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->assertMatchesRegularExpression('/view gen_app_scheduler of .*?style gen\\.app\\.scheduler\\.\\* \\{\n\\s+size small\n.*?autoLayout LeftRight 20 20/s', $this->generated('app.c4'));
     }
 
     public function test_two_task_names_with_the_same_id_stop_the_run(): void

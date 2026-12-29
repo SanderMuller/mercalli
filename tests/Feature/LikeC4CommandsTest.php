@@ -101,6 +101,9 @@ final class LikeC4CommandsTest extends TestCase
         $map = File::get("{$this->workspace}/viewer/map.html");
         $this->assertStringStartsWith('the likec4 viewer', $map);
         $this->assertStringNotContainsString('animation: none', $map);
+        $this->assertStringContainsString('html:not([data-view^="gen_incident"]) .likec4-element-tags { display: none; }', $map);
+        $this->assertStringContainsString('[data-likec4-node-title] { overflow-wrap: anywhere;', $map);
+        $this->assertStringContainsString('.react-flow__node:is([data-id="gen.incidents"],[data-id^="gen.incidents."])\')?.querySelector(\'button[aria-label="Navigate to view"]\')?.click();', $map);
         $start = File::get("{$this->workspace}/viewer/index.html");
         $this->assertStringContainsString('<h1>What do you need?</h1>', $start);
         $this->assertStringContainsString('&lt;b&gt;Shop&lt;/b&gt;', $start);

@@ -38,22 +38,12 @@ model {
         description 'Route groups by first URI segment, below their host when the route has a domain, and by package for package routes.'
         host_api = component 'api.*' {
           description 'Routes on the hosts whose name starts with api.'
-          v2 = component 'api.*/v2' {
-            description 'Routes under api.*/v2.'
-          }
+          v2 = component 'api.*/v2'
         }
-        lti = component '/lti' {
-          description 'Routes under /lti.'
-        }
-        root = component '/' {
-          description 'Routes under /.'
-        }
-        saml = component '/saml' {
-          description 'Routes under /saml.'
-        }
-        webhooks = component '/webhooks' {
-          description 'Routes under /webhooks.'
-        }
+        lti = component '/lti'
+        root = component '/'
+        saml = component '/saml'
+        webhooks = component '/webhooks'
       }
       scheduler = component 'Scheduled tasks' {
         #incident-scheduler
@@ -63,6 +53,7 @@ model {
         }
         model_prune = component 'model:prune' {
           #incident-scheduler
+          description 'Runs daily at 00:00 (UTC).'
           metadata {
             access 'The task `model:prune` in the schedule of the app (`routes/console.php` or the console kernel). `vapor command <environment> --command="schedule:list"` shows when it runs next. When the task is an artisan command that did not run and is safe to run twice, run it once by hand: `vapor command <environment> --command="model:prune"`.'
             schedule '0 0 * * *'
@@ -70,6 +61,7 @@ model {
         }
         reports_send = component 'reports:send' {
           #incident-scheduler
+          description 'Runs daily at 06:00 (UTC).'
           metadata {
             access 'The task `reports:send` in the schedule of the app (`routes/console.php` or the console kernel). `vapor command <environment> --command="schedule:list"` shows when it runs next. When the task is an artisan command that did not run and is safe to run twice, run it once by hand: `vapor command <environment> --command="reports:send"`.'
             schedule '0 6 * * *'

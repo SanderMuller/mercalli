@@ -181,7 +181,7 @@ model {
 views {
   view gen_incidents of gen.incidents {
     title 'Something is broken? Pick the symptom'
-    description 'Find the category whose symptoms match. Its button opens its view: the parts that can cause it, in red, with how to fix them. Click the category itself for what to check first and where to look. Or paste the error text into `php artisan mercalli:triage "<error>"`.'
+    description 'Find the category whose symptoms match. Open a category to see the parts that can cause it, in red, with what to check first and how to fix them. In the mercalli:build output a click on the category opens it, else use its button. Or paste the error text into `php artisan mercalli:triage "<error>"`.'
     include gen.incidents.ai with { navigateTo gen_incident_ai }
     include gen.incidents.cache with { navigateTo gen_incident_cache }
     include gen.incidents.compute with { navigateTo gen_incident_compute }
@@ -1170,7 +1170,7 @@ views {
 
       Back to [[view:gen_incidents]]
     '''
-    include gen.app.disks
+    include gen.app.disks, gen.app.disks.*
     style gen.app.disks {
       color red
     }

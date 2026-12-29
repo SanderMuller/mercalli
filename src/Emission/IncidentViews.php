@@ -66,7 +66,11 @@ final readonly class IncidentViews
 
         if ($scope !== Id::ROOT) {
             // Only the red parts and what they talk to: the whole area is too big to read.
-            return ['include ' . implode(', ', [...$view->highlighted, ...$this->neighbors($architecture, $view->highlighted)])];
+            $neighbors = $this->neighbors($architecture, $view->highlighted);
+            // One card alone only leads to a second click: show what is inside it instead.
+            $inside = count($view->highlighted) === 1 && $neighbors === [] && $architecture->hasChildren($view->highlighted[0]) ? ["{$view->highlighted[0]}.*"] : [];
+
+            return ['include ' . implode(', ', [...$view->highlighted, ...$inside, ...$neighbors])];
         }
 
         $lines = ["include {$scope}, {$scope}.*, * -> {$scope}.*, {$scope}.* -> *, {$scope} <-> *"];
