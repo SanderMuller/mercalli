@@ -11,6 +11,7 @@ use SanderMuller\Mercalli\Incidents\IncidentGuide;
 use SanderMuller\Mercalli\MercalliConfig;
 use SanderMuller\Mercalli\Viewer\Animations;
 use SanderMuller\Mercalli\Viewer\MapPatch;
+use SanderMuller\Mercalli\Viewer\RelationsWindow;
 use SanderMuller\Mercalli\Viewer\StartPage;
 
 final class BuildCommand extends MercalliCommand
@@ -67,9 +68,7 @@ final class BuildCommand extends MercalliCommand
 
             File::move("{$directory}/" . StartPage::FILE, "{$directory}/" . StartPage::MAP);
 
-            if (! $config->hasAnimations) {
-                $this->removeAnimations("{$directory}/" . StartPage::MAP);
-            }
+            $this->patchCode("{$directory}/" . StartPage::MAP, $config);
 
             // Appended, not put before </head>: the viewer scripts hold a literal </head> too.
             File::append("{$directory}/" . StartPage::MAP, new MapPatch($views, $config->hasAnimations)->html());
@@ -83,17 +82,27 @@ final class BuildCommand extends MercalliCommand
         return self::SUCCESS;
     }
 
-    private function removeAnimations(string $map): void
+    /** The changes that need other code of LikeC4: a warning, not a failure, when a version has other code. */
+    private function patchCode(string $map, MercalliConfig $config): void
     {
-        $still = Animations::remove(File::get($map));
+        $viewer = File::get($map);
+        $grouped = RelationsWindow::group($viewer);
+        $still = $config->hasAnimations ? $grouped ?? $viewer : Animations::remove($grouped ?? $viewer);
 
-        if ($still === null) {
-            $this->components->warn('The map still moves when you switch views or zoom: Mercalli does not know the code of this LikeC4 version. Use the default of mercalli.likec4.version.');
-
-            return;
+        if ($grouped === null) {
+            $this->warnAboutVersion('The relationships window of a large part shows too many cards to read');
         }
 
-        File::put($map, $still);
+        if ($still === null) {
+            $this->warnAboutVersion('The map still moves when you switch views or zoom');
+        }
+
+        File::put($map, $still ?? $grouped ?? $viewer);
+    }
+
+    private function warnAboutVersion(string $effect): void
+    {
+        $this->components->warn("{$effect}: Mercalli does not know the code of this LikeC4 version. Use the default of mercalli.likec4.version.");
     }
 
     /**

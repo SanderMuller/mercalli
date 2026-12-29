@@ -61,7 +61,7 @@ final readonly class MapPatch
             $rules .= Animations::CSS;
         }
 
-        return str_replace('{{incidents}}', self::INCIDENTS, self::SCRIPT) . "\n<style>\n{$rules}</style>";
+        return RelationsWindow::SCRIPT . "\n" . str_replace('{{incidents}}', self::INCIDENTS, self::SCRIPT) . "\n<style>\n{$rules}</style>";
     }
 
     /**

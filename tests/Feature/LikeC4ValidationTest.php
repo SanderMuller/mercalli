@@ -4,6 +4,7 @@ namespace SanderMuller\Mercalli\Tests\Feature;
 
 use Illuminate\Support\Facades\Process;
 use SanderMuller\Mercalli\Tests\TestCase;
+use SanderMuller\Mercalli\Viewer\RelationsWindow;
 use Symfony\Component\Process\ExecutableFinder;
 
 /**
@@ -42,17 +43,19 @@ final class LikeC4ValidationTest extends TestCase
             ->assertFailed();
     }
 
-    public function test_the_animations_of_the_pinned_version_can_be_removed(): void
+    public function test_mercalli_knows_the_viewer_code_of_the_pinned_version(): void
     {
         config()->set('mercalli.animations', false);
         config()->set('mercalli.hosting.secondary', 'laravel-cloud');
         $this->command('mercalli:generate')->assertSuccessful();
 
         $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])
-            ->doesntExpectOutputToContain('The map still moves')
+            ->doesntExpectOutputToContain('does not know the code of this LikeC4 version')
             ->assertSuccessful();
 
-        $this->assertStringContainsString('skipAnimations:!0,...', (string) file_get_contents("{$this->workspace}/viewer/map.html"));
+        $map = (string) file_get_contents("{$this->workspace}/viewer/map.html");
+        $this->assertStringContainsString('skipAnimations:!0,...', $map);
+        $this->assertStringContainsString('(globalThis.mercalliGroupRelations(', $map);
     }
 
     public function test_drill_down_opens_an_incident_view_only_from_the_symptom_picker(): void
@@ -80,5 +83,35 @@ final class LikeC4ValidationTest extends TestCase
             static fn (?string $target, string $node): bool => $target !== null && str_starts_with($target, 'gen_incident_') && ! str_starts_with($node, 'gen_incident'),
             ARRAY_FILTER_USE_BOTH,
         ));
+    }
+
+    public function test_a_crowded_column_of_the_relationships_window_shows_groups_and_a_small_one_shows_every_part(): void
+    {
+        $script = str_replace(['<script>', '</script>'], '', RelationsWindow::SCRIPT) . <<<'JS_WRAP'
+        
+        const element = (id) => ({ id });
+        const parts = Array.from({ length: 7 }, (_, index) => element(`gen.integrations.ai.p${index}`));
+        const integrations = [element('gen.integrations'), element('gen.integrations.ai'), ...parts];
+        const app = [element('gen.app'), element('gen.app.jobs')];
+        const outgoing = parts.map((target, index) => ({ id: `r${index}`, title: 'uses', source: app[1], target }));
+        const ids = (elements) => [...elements].map(({ id }) => id);
+        const grouped = globalThis.mercalliGroupRelations({ incomers: new Set(), incoming: new Set(), subjects: new Set(app), outgoers: new Set(integrations), outgoing: new Set(outgoing) });
+        const subject = globalThis.mercalliGroupRelations({ incomers: new Set(), incoming: new Set(), subjects: new Set(integrations.slice(1)), outgoers: new Set(), outgoing: new Set() });
+        console.log(JSON.stringify({
+          subjects: ids(grouped.subjects),
+          outgoers: ids(grouped.outgoers),
+          relations: [...grouped.outgoing].map((relation) => `${relation.id} ${relation.title}: ${relation.source.id} -> ${relation.target.id}`),
+          partsOfSubject: subject.subjects.size,
+        }));
+        JS_WRAP;
+
+        $result = Process::input($script)->run(['node', '-'])->throw();
+
+        $this->assertSame([
+            'subjects' => ['gen.app', 'gen.app.jobs'],
+            'outgoers' => ['gen.integrations', 'gen.integrations.ai'],
+            'relations' => array_map(static fn (int $index): string => "r{$index} uses: gen.app.jobs -> gen.integrations.ai", range(0, 6)),
+            'partsOfSubject' => 8,
+        ], json_decode($result->output(), true));
     }
 }
