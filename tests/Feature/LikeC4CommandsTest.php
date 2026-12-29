@@ -181,6 +181,32 @@ final class LikeC4CommandsTest extends TestCase
         $this->assertStringStartsWith('the likec4 viewer', File::get("{$this->workspace}/viewer/map.html"));
     }
 
+    public function test_build_groups_the_cards_of_the_relationships_window(): void
+    {
+        $this->withNode(true);
+        $this->command('mercalli:generate')->assertSuccessful();
+        $this->fakeLikeC4Build(viewer: 's=nGe(ePe(e,i,n,r),r===`view`?o:null,{withNavigateButtons:a});K={nodeWidth:330,nodeHeight:180,spacerHeight:0};');
+
+        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])
+            ->doesntExpectOutputToContain('The relationships window')
+            ->assertSuccessful();
+
+        $map = File::get("{$this->workspace}/viewer/map.html");
+        $this->assertStringStartsWith('s=nGe(globalThis.mercalliGroupRelations(ePe(e,i,n,r)),r===`view`?o:null,{withNavigateButtons:a});K={nodeWidth:330,nodeHeight:160,spacerHeight:0};', $map);
+        $this->assertStringContainsString('globalThis.mercalliGroupRelations = (data) =>', $map);
+    }
+
+    public function test_build_warns_when_it_cannot_group_the_relationships_of_another_likec4_version(): void
+    {
+        $this->withNode(true);
+        $this->command('mercalli:generate')->assertSuccessful();
+        $this->fakeLikeC4Build();
+
+        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])
+            ->expectsOutputToContain('The relationships window of a large part shows too many cards to read')
+            ->assertSuccessful();
+    }
+
     public function test_build_rejects_an_animations_setting_that_is_not_a_bool(): void
     {
         $this->withNode(true);
