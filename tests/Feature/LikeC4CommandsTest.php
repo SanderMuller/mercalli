@@ -98,7 +98,10 @@ final class LikeC4CommandsTest extends TestCase
 
         $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])->assertSuccessful();
 
-        $this->assertSame('the likec4 viewer', File::get("{$this->workspace}/viewer/map.html"));
+        $map = File::get("{$this->workspace}/viewer/map.html");
+        $this->assertStringStartsWith('the likec4 viewer', $map);
+        $this->assertStringContainsString('[data-id="gen.incidents"] button[aria-label^="Browse "] { display: none; }', $map);
+        $this->assertStringNotContainsString('animation: none', $map);
         $start = File::get("{$this->workspace}/viewer/index.html");
         $this->assertStringContainsString('<h1>What do you need?</h1>', $start);
         $this->assertStringContainsString('&lt;b&gt;Shop&lt;/b&gt;', $start);
@@ -106,6 +109,34 @@ final class LikeC4CommandsTest extends TestCase
         $this->assertStringContainsString('<a href="map.html#/view/index/">', $start);
         $this->assertStringContainsString('<a href="map.html#/view/gen_vapor/">AWS via Vapor</a>', $start);
         $this->assertStringContainsString('<a href="map.html#/view/gen_flow_vapor_http_request/">HTTP request on Vapor</a>', $start);
+    }
+
+    public function test_build_leaves_the_map_still_when_animations_are_off(): void
+    {
+        $this->withNode(true);
+        config()->set('mercalli.animations', false);
+        $this->command('mercalli:generate')->assertSuccessful();
+        File::ensureDirectoryExists("{$this->workspace}/viewer");
+        File::put("{$this->workspace}/viewer/index.html", 'the likec4 viewer');
+
+        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])->assertSuccessful();
+
+        $map = File::get("{$this->workspace}/viewer/map.html");
+        $this->assertStringStartsWith('the likec4 viewer', $map);
+        $this->assertStringContainsString('animation: none !important', $map);
+        $this->assertStringContainsString('transition: none !important', $map);
+    }
+
+    public function test_build_rejects_an_animations_setting_that_is_not_a_bool(): void
+    {
+        $this->withNode(true);
+        config()->set('mercalli.animations', 'off');
+
+        $this->command('mercalli:build')
+            ->expectsOutputToContain('mercalli.animations must be true or false.')
+            ->assertFailed();
+
+        Process::assertNothingRan();
     }
 
     public function test_mcp_merges_its_server_into_an_existing_mcp_json(): void
