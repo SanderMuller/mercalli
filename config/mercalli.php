@@ -136,8 +136,9 @@ return [
     'build_path' => base_path('build/architecture'),
 
     /*
-    | The animations of the map that mercalli:build writes: the moving dashes on a line and the
-    | pulsing outline of a box when you hover or select it. False turns them off.
+    | The animations of the map that mercalli:build writes: the glide to another view, the zoom, the
+    | moving dashes on a line, and the box that grows or pulses when you hover or select it. False
+    | turns them off.
     */
     'animations' => true,
 
