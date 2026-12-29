@@ -136,6 +136,12 @@ return [
     'build_path' => base_path('build/architecture'),
 
     /*
+    | The animations of the map that mercalli:build writes: the moving dashes on a line and the
+    | pulsing outline of a box when you hover or select it. False turns them off.
+    */
+    'animations' => true,
+
+    /*
     | Where the team opens the viewer. Triage then links each view in full, so a person or an AI
     | assistant can open it directly. For the mercalli:build output, end with `map.html#`, for
     | example https://architecture.example.com/map.html#. Null links to the mercalli:build output

@@ -36,12 +36,13 @@ final readonly class MercalliConfig
         public ?int $notesMaxAgeDays = 180,
         public ?DevPage $devPage = null,
         public ?QueueDashboard $queueDashboard = null,
+        public bool $hasAnimations = true,
     ) {}
 
     public static function fromRepository(Repository $config): self
     {
         $queueDashboard = QueueDashboard::fromConfig($config);
-        $commands = self::vaporCommands($config->get('mercalli.vapor.commands', true));
+        $commands = self::bool($config, 'mercalli.vapor.commands', true);
         $primary = self::preset($config->get('mercalli.hosting.primary'), 'primary', $queueDashboard, $commands);
         $secondary = self::preset($config->get('mercalli.hosting.secondary'), 'secondary', $queueDashboard, $commands);
 
@@ -73,6 +74,7 @@ final readonly class MercalliConfig
             self::maxAge($config->get('mercalli.notes_max_age_days', 180)),
             DevPage::fromConfig($config->get('mercalli.dev_page')),
             $queueDashboard,
+            self::bool($config, 'mercalli.animations', true),
         );
     }
 
@@ -130,13 +132,15 @@ final readonly class MercalliConfig
         return $this->sources[$key] ?? false;
     }
 
-    private static function vaporCommands(mixed $commands): bool
+    private static function bool(Repository $config, string $key, bool $default): bool
     {
-        if (! is_bool($commands)) {
-            throw new InvalidConfig('mercalli.vapor.commands must be true or false.');
+        $value = $config->get($key, $default);
+
+        if (! is_bool($value)) {
+            throw new InvalidConfig("{$key} must be true or false.");
         }
 
-        return $commands;
+        return $value;
     }
 
     private static function preset(mixed $key, string $role, ?QueueDashboard $queueDashboard, bool $vaporCommands): ?Preset

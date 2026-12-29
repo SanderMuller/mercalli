@@ -40,6 +40,9 @@ same ranking and the same fix steps:
 Set `mercalli.vapor.region` (for example `eu-west-1`) to link each Vapor function to its page and
 its logs in the AWS console. The guide, triage and the map show the links.
 
+Set `mercalli.animations` to `false` to turn off the CSS animations of the map: the moving dashes on a
+line and the pulsing outline of a box. Run `php artisan mercalli:build` again to apply it.
+
 A command on the server can do harm of its own during an incident. Set `mercalli.vapor.commands` to
 `false` and the Vapor steps no longer tell people to run `vapor command`: they point to the
 CloudWatch logs of the CLI function, the `migrations` table and the failed jobs table instead.
