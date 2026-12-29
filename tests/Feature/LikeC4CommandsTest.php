@@ -2,6 +2,7 @@
 
 namespace SanderMuller\Mercalli\Tests\Feature;
 
+use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
@@ -93,14 +94,12 @@ final class LikeC4CommandsTest extends TestCase
         $this->withNode(true);
         config()->set('mercalli.name', '<b>Shop</b>');
         $this->command('mercalli:generate')->assertSuccessful();
-        File::ensureDirectoryExists("{$this->workspace}/viewer");
-        File::put("{$this->workspace}/viewer/index.html", 'the likec4 viewer');
+        $this->fakeLikeC4Build();
 
         $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])->assertSuccessful();
 
         $map = File::get("{$this->workspace}/viewer/map.html");
         $this->assertStringStartsWith('the likec4 viewer', $map);
-        $this->assertStringContainsString('[data-id="gen.incidents"] button[aria-label^="Browse "] { display: none; }', $map);
         $this->assertStringNotContainsString('animation: none', $map);
         $start = File::get("{$this->workspace}/viewer/index.html");
         $this->assertStringContainsString('<h1>What do you need?</h1>', $start);
@@ -111,13 +110,49 @@ final class LikeC4CommandsTest extends TestCase
         $this->assertStringContainsString('<a href="map.html#/view/gen_flow_vapor_http_request/">HTTP request on Vapor</a>', $start);
     }
 
+    public function test_build_hides_the_relations_button_of_an_element_without_relations_in_the_view(): void
+    {
+        $this->withNode(true);
+        $this->command('mercalli:generate')->assertSuccessful();
+        $this->fakeLikeC4Build([
+            'gen_incidents' => ['nodes' => [
+                ['id' => 'gen.incidents.cache', 'inEdges' => [], 'outEdges' => []],
+                ['id' => 'gen.incidents.database', 'inEdges' => [], 'outEdges' => []],
+            ]],
+            'index' => ['nodes' => [
+                ['id' => 'gen.app', 'inEdges' => [], 'outEdges' => ['e1']],
+                ['id' => 'gen.incidents', 'inEdges' => [], 'outEdges' => []],
+                ['id' => 'gen.vapor', 'inEdges' => ['e1'], 'outEdges' => []],
+            ]],
+            'gen_storage' => ['nodes' => [['id' => 'gen.storage', 'inEdges' => ['e2'], 'outEdges' => []]]],
+        ]);
+
+        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])->assertSuccessful();
+
+        $map = File::get("{$this->workspace}/viewer/map.html");
+        $this->assertStringContainsString('html[data-view="gen_incidents"] :is([data-id="gen.incidents.cache"],[data-id="gen.incidents.database"]) button[aria-label^="Browse "]', $map);
+        $this->assertStringContainsString('html[data-view="index"] :is([data-id="gen.incidents"]) button[aria-label^="Browse "]', $map);
+        $this->assertStringNotContainsString('data-view="gen_storage"', $map);
+    }
+
+    public function test_build_fails_when_likec4_cannot_export_the_model(): void
+    {
+        $this->withNode(true);
+        $this->command('mercalli:generate')->assertSuccessful();
+        $this->fakeLikeC4Build();
+        Process::fake(['*' => fn (PendingProcess $process): ProcessResult => Process::result(exitCode: in_array('export', (array) $process->command, true) ? 1 : 0)]);
+
+        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])
+            ->expectsOutputToContain('LikeC4 could not export the model.')
+            ->assertFailed();
+    }
+
     public function test_build_leaves_the_map_still_when_animations_are_off(): void
     {
         $this->withNode(true);
         config()->set('mercalli.animations', false);
         $this->command('mercalli:generate')->assertSuccessful();
-        File::ensureDirectoryExists("{$this->workspace}/viewer");
-        File::put("{$this->workspace}/viewer/index.html", 'the likec4 viewer');
+        $this->fakeLikeC4Build();
 
         $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])->assertSuccessful();
 
@@ -156,6 +191,25 @@ final class LikeC4CommandsTest extends TestCase
                 'mercalli-triage' => ['command' => 'php', 'args' => ['artisan', 'mcp:start', 'mercalli-triage']],
             ],
         ], json_decode((string) file_get_contents("{$this->workspace}/.mcp.json"), true));
+    }
+
+    /**
+     * @param  array<string, array{nodes: list<array{id: string, inEdges: list<string>, outEdges: list<string>}>}>  $views
+     */
+    private function fakeLikeC4Build(array $views = []): void
+    {
+        File::ensureDirectoryExists("{$this->workspace}/viewer");
+        File::put("{$this->workspace}/viewer/index.html", 'the likec4 viewer');
+
+        Process::fake(['*' => function (PendingProcess $process) use ($views): ProcessResult {
+            $command = array_values((array) $process->command);
+
+            if (in_array('export', $command, true)) {
+                File::put($command[(int) array_search('-o', $command, true) + 1], (string) json_encode(['views' => $views]));
+            }
+
+            return Process::result();
+        }]);
     }
 
     private function withNode(bool $isInstalled): void

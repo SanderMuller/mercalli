@@ -363,7 +363,7 @@ final class C4Emitter
             ->line('title ' . Dsl::title($this->titlePath($architecture, $element)));
 
         if ($element->id === IncidentElements::CONTAINER) {
-            Dsl::text($out, 'description', 'Find the category whose symptoms match. Its left button opens its view: the parts that can cause it, in red, with how to fix them. Its right button lists those parts: set Scope to Global. Click the category itself for what to check first and where to look. Or paste the error text into `php artisan mercalli:triage "<error>"`.');
+            Dsl::text($out, 'description', 'Find the category whose symptoms match. Its button opens its view: the parts that can cause it, in red, with how to fix them. Click the category itself for what to check first and where to look. Or paste the error text into `php artisan mercalli:triage "<error>"`.');
         }
 
         // The picker lists the categories alone, without the parts they relate to.
