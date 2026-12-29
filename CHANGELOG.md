@@ -2,6 +2,13 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.11](https://github.com/SanderMuller/mercalli/compare/v0.1.10...v0.1.11) (2026-12-29)
+
+
+### Features
+
+* **viewer:** group the cards of a crowded relationships window ([#45](https://github.com/SanderMuller/mercalli/issues/45)) ([098d7b0](https://github.com/SanderMuller/mercalli/commit/098d7b0b488c9b9ef36b9392be9f7030696763d0))
+
 ## [0.1.10](https://github.com/SanderMuller/mercalli/compare/v0.1.9...v0.1.10) (2026-12-29)
 
 
