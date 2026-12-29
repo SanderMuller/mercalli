@@ -2,6 +2,13 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.8](https://github.com/SanderMuller/mercalli/compare/v0.1.7...v0.1.8) (2026-12-29)
+
+
+### Features
+
+* **viewer:** add a setting to turn off the map animations ([#37](https://github.com/SanderMuller/mercalli/issues/37)) ([1103656](https://github.com/SanderMuller/mercalli/commit/1103656960d5c0d315b7dee93e0239e5a5c31c53))
+
 ## [0.1.7](https://github.com/SanderMuller/mercalli/compare/v0.1.6...v0.1.7) (2026-12-14)
 
 
