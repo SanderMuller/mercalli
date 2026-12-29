@@ -42,6 +42,19 @@ final class LikeC4ValidationTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_the_animations_of_the_pinned_version_can_be_removed(): void
+    {
+        config()->set('mercalli.animations', false);
+        config()->set('mercalli.hosting.secondary', 'laravel-cloud');
+        $this->command('mercalli:generate')->assertSuccessful();
+
+        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])
+            ->doesntExpectOutputToContain('The map still moves')
+            ->assertSuccessful();
+
+        $this->assertStringContainsString('skipAnimations:!0,...', (string) file_get_contents("{$this->workspace}/viewer/map.html"));
+    }
+
     public function test_drill_down_opens_an_incident_view_only_from_the_symptom_picker(): void
     {
         $export = "{$this->workspace}/export.json";

@@ -9,6 +9,7 @@ use SanderMuller\Mercalli\Generation\GeneratedDirectory;
 use SanderMuller\Mercalli\Generation\Generator;
 use SanderMuller\Mercalli\Incidents\IncidentGuide;
 use SanderMuller\Mercalli\MercalliConfig;
+use SanderMuller\Mercalli\Viewer\Animations;
 use SanderMuller\Mercalli\Viewer\MapPatch;
 use SanderMuller\Mercalli\Viewer\StartPage;
 
@@ -65,6 +66,11 @@ final class BuildCommand extends MercalliCommand
             }
 
             File::move("{$directory}/" . StartPage::FILE, "{$directory}/" . StartPage::MAP);
+
+            if (! $config->hasAnimations) {
+                $this->removeAnimations("{$directory}/" . StartPage::MAP);
+            }
+
             // Appended, not put before </head>: the viewer scripts hold a literal </head> too.
             File::append("{$directory}/" . StartPage::MAP, new MapPatch($views, $config->hasAnimations)->html());
         }
@@ -75,6 +81,19 @@ final class BuildCommand extends MercalliCommand
         $this->components->info("Written to {$this->relativePath($output)}: index.html (start here), " . StartPage::MAP . ' (the map) and ' . IncidentGuide::FILE . ' (the incident guide). They open over file:// without network access.');
 
         return self::SUCCESS;
+    }
+
+    private function removeAnimations(string $map): void
+    {
+        $still = Animations::remove(File::get($map));
+
+        if ($still === null) {
+            $this->components->warn('The map still moves when you switch views or zoom: Mercalli does not know the code of this LikeC4 version. Use the default of mercalli.likec4.version.');
+
+            return;
+        }
+
+        File::put($map, $still);
     }
 
     /**

@@ -155,14 +155,30 @@ final class LikeC4CommandsTest extends TestCase
         $this->withNode(true);
         config()->set('mercalli.animations', false);
         $this->command('mercalli:generate')->assertSuccessful();
-        $this->fakeLikeC4Build();
+        $this->fakeLikeC4Build(viewer: 'J.jsx(jke,{reducedMotion:e,...r});a=typeof n==`number`&&n>0;return a||i();c>0?zA(this).transition().duration(c):0;');
 
-        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])->assertSuccessful();
+        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])
+            ->doesntExpectOutputToContain('The map still moves')
+            ->assertSuccessful();
 
         $map = File::get("{$this->workspace}/viewer/map.html");
-        $this->assertStringStartsWith('the likec4 viewer', $map);
+        $this->assertStringStartsWith('J.jsx(jke,{reducedMotion:`always`,skipAnimations:!0,...r});a=!1;return a||i();!1?zA(this).transition().duration(c):0;', $map);
         $this->assertStringContainsString('animation: none !important', $map);
         $this->assertStringContainsString('transition: none !important', $map);
+    }
+
+    public function test_build_warns_when_it_cannot_remove_the_animations_of_another_likec4_version(): void
+    {
+        $this->withNode(true);
+        config()->set('mercalli.animations', false);
+        $this->command('mercalli:generate')->assertSuccessful();
+        $this->fakeLikeC4Build();
+
+        $this->command('mercalli:build', ['--output' => "{$this->workspace}/viewer"])
+            ->expectsOutputToContain('The map still moves when you switch views or zoom')
+            ->assertSuccessful();
+
+        $this->assertStringStartsWith('the likec4 viewer', File::get("{$this->workspace}/viewer/map.html"));
     }
 
     public function test_build_rejects_an_animations_setting_that_is_not_a_bool(): void
@@ -199,10 +215,10 @@ final class LikeC4CommandsTest extends TestCase
     /**
      * @param  array<string, array{nodes: list<array{id: string, inEdges: list<string>, outEdges: list<string>}>}>  $views
      */
-    private function fakeLikeC4Build(array $views = []): void
+    private function fakeLikeC4Build(array $views = [], string $viewer = 'the likec4 viewer'): void
     {
         File::ensureDirectoryExists("{$this->workspace}/viewer");
-        File::put("{$this->workspace}/viewer/index.html", 'the likec4 viewer');
+        File::put("{$this->workspace}/viewer/index.html", $viewer);
 
         Process::fake(['*' => function (PendingProcess $process) use ($views): ProcessResult {
             $command = array_values((array) $process->command);

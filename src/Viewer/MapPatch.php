@@ -19,8 +19,6 @@ final readonly class MapPatch
 {
     private const string INCIDENTS = ':is([data-id="' . IncidentElements::CONTAINER . '"],[data-id^="' . IncidentElements::CONTAINER . '."])';
 
-    private const string NO_ANIMATIONS = '*, *::before, *::after { animation: none !important; transition: none !important; }';
-
     private const string SCRIPT = <<<'HTML'
         <script>
         (() => {
@@ -60,7 +58,7 @@ final readonly class MapPatch
         }
 
         if (! $this->hasAnimations) {
-            $rules .= self::NO_ANIMATIONS . "\n";
+            $rules .= Animations::CSS;
         }
 
         return str_replace('{{incidents}}', self::INCIDENTS, self::SCRIPT) . "\n<style>\n{$rules}</style>";
