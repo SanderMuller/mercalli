@@ -70,6 +70,11 @@ category is explicit and a typo fails in the IDE. A category of the app's own, f
 With Mercalli in `require-dev`, write the plain slugs instead (`'deploy'`): production loads
 `config/mercalli.php` without the dev packages, so the enum class does not exist there.
 
+The map shows the schedule of the machine that generates it. Set `mercalli.schedule.environment` to
+`production` to show that schedule instead, with the tasks and times that differ. Mercalli then loads the
+schedule in a second artisan process. That process uses the config of this machine, not the config of
+production: list the config values that the schedule depends on in `mercalli.schedule.config`.
+
 The fix steps for failed jobs point to the dashboard of the app instead of a command on the server
 when the app has one, set with `mercalli.queue_dashboard`. `auto` (the default) takes
 [Queue Insights](https://github.com/SanderMuller/laravel-queue-insights) when it is installed with

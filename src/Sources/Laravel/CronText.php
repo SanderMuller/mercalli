@@ -30,6 +30,7 @@ final class CronText
             $month !== '*' => $other,
             $time !== null && $day === '*' && $weekday === '*' => "daily at {$time}",
             $time !== null && $day === '*' && ctype_digit($weekday) && isset(self::DAYS[(int) $weekday]) => 'every ' . self::DAYS[(int) $weekday] . " at {$time}",
+            $time !== null && $day === '*' && $weekday === '1-5' => "every weekday at {$time}",
             $time !== null && ctype_digit($day) && $weekday === '*' => "monthly on day {$day} at {$time}",
             $day !== '*' || $weekday !== '*' => $other,
             $hour === '*' => self::minutes($minute) ?? $other,

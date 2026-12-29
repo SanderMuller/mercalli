@@ -2,30 +2,37 @@
 
 namespace SanderMuller\Mercalli\Sources\Laravel;
 
-use DateTimeZone;
-use Illuminate\Console\Scheduling\CallbackEvent;
-use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Process\Factory;
+use Illuminate\Support\Str;
 use Override;
 use SanderMuller\Mercalli\Exceptions\InvalidModel;
+use SanderMuller\Mercalli\Exceptions\SourceFailed;
 use SanderMuller\Mercalli\Model\ArchitectureBuilder;
 use SanderMuller\Mercalli\Model\Element;
 use SanderMuller\Mercalli\Model\Id;
 use SanderMuller\Mercalli\Model\Origin;
-use SanderMuller\Mercalli\Sources\CommandName;
 use SanderMuller\Mercalli\Sources\Source;
 
 /**
  * One scheduler element with the scheduled tasks as children: command names, cron expressions and
  * the option names that each task runs with, never their values. Reads the same Schedule that
- * schedule:list reads.
+ * schedule:list reads, or the one of the environment in mercalli.schedule.environment.
  */
-final readonly class ScheduleSource implements Source
+final class ScheduleSource implements Source
 {
     public const string ID = Id::ROOT . '.app.scheduler';
 
-    public function __construct(private Container $container) {}
+    /** @var list<ScheduledTask>|null */
+    private ?array $entries = null;
+
+    public function __construct(
+        private readonly Container $container,
+        private readonly Repository $config,
+        private readonly Factory $process,
+    ) {}
 
     #[Override]
     public function key(): string
@@ -49,7 +56,9 @@ final readonly class ScheduleSource implements Source
     public function contribute(ArchitectureBuilder $builder): void
     {
         $origin = Origin::source('schedule');
-        $builder->element(new Element(self::ID, 'component', 'Scheduled tasks', 'Tasks of the Laravel scheduler.', tags: ['incident-scheduler']), $origin);
+        $environment = ScheduleEnvironment::fromConfig($this->config);
+        $description = $environment === null ? 'Tasks of the Laravel scheduler.' : "Tasks of the Laravel scheduler in the {$environment->name} environment.";
+        $builder->element(new Element(self::ID, 'component', 'Scheduled tasks', $description, tags: ['incident-scheduler']), $origin);
 
         foreach ($this->tasks() as $name => $task) {
             $name = (string) $name;
@@ -71,22 +80,20 @@ final readonly class ScheduleSource implements Source
         $tasks = [];
         $ids = [];
 
-        foreach ($this->container->make(Schedule::class)->events() as $event) {
-            $name = $this->name($event);
-            $id = Id::child(self::ID, $name);
+        foreach ($this->entries() as $task) {
+            $id = Id::child(self::ID, $task->name);
 
-            if (isset($ids[$id]) && $ids[$id] !== $name) {
-                throw new InvalidModel("Scheduled tasks '{$ids[$id]}' and '{$name}' both give the ID {$id}.");
+            if (isset($ids[$id]) && $ids[$id] !== $task->name) {
+                throw new InvalidModel("Scheduled tasks '{$ids[$id]}' and '{$task->name}' both give the ID {$id}.");
             }
 
-            $ids[$id] = $name;
-            $expression = $event->repeatSeconds === null ? $event->expression : "{$event->expression} every {$event->repeatSeconds}s";
-            $tasks[$name]['expressions'][] = $expression;
-            $tasks[$name]['texts'][] = CronText::of($expression, $this->timezone($event));
-            $tasks[$name]['commands'] ??= [];
+            $ids[$id] = $task->name;
+            $tasks[$task->name]['expressions'][] = $task->expression;
+            $tasks[$task->name]['texts'][] = CronText::of($task->expression, $task->timezone);
+            $tasks[$task->name]['commands'] ??= [];
 
-            if (! $event instanceof CallbackEvent) {
-                $tasks[$name]['commands'][] = CommandName::withOptions((string) $event->command);
+            if ($task->command !== null) {
+                $tasks[$task->name]['commands'][] = $task->command;
             }
         }
 
@@ -107,21 +114,39 @@ final readonly class ScheduleSource implements Source
         return $values;
     }
 
-    private function timezone(Event $event): string
+    /**
+     * @return list<ScheduledTask>
+     */
+    private function entries(): array
     {
-        $timezone = $event->timezone ?? date_default_timezone_get();
-
-        return $timezone instanceof DateTimeZone ? $timezone->getName() : $timezone;
+        return $this->entries ??= ScheduleEnvironment::fromConfig($this->config) === null
+            ? array_values(array_map(ScheduledTask::fromEvent(...), $this->container->make(Schedule::class)->events()))
+            : $this->entriesOfEnvironment();
     }
 
-    private function name(Event $event): string
+    /**
+     * @return list<ScheduledTask>
+     */
+    private function entriesOfEnvironment(): array
     {
-        if (! $event instanceof CallbackEvent) {
-            return CommandName::of((string) $event->command);
+        $result = $this->process->newPendingProcess()
+            ->path(base_path())
+            ->env([ScheduleEnvironment::VARIABLE => '1'])
+            ->timeout(60)
+            ->run([PHP_BINARY, 'artisan', 'mercalli:schedule', '--no-interaction']);
+
+        if ($result->failed()) {
+            throw new SourceFailed('`php artisan mercalli:schedule` failed: ' . trim($result->errorOutput() . $result->output()));
         }
 
-        $summary = (string) $event->getSummaryForDisplay();
+        // The app can print notices while it boots: the schedule is the last line.
+        $tasks = json_decode(Str::afterLast(trim($result->output()), "\n"), true);
+        $entries = [];
 
-        return class_exists($summary) ? class_basename($summary) : $summary;
+        foreach (is_array($tasks) ? $tasks : [null] as $task) {
+            $entries[] = ScheduledTask::fromArray($task) ?? throw new SourceFailed('`php artisan mercalli:schedule` did not return the schedule as JSON.');
+        }
+
+        return $entries;
     }
 }
