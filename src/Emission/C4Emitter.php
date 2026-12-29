@@ -50,6 +50,9 @@ final class C4Emitter
     /** A description longer than this shows its first sentence on the node, and the whole text in the details. */
     private const int NODE_TEXT_LENGTH = 120;
 
+    /** A view with more parts than this shows them as small cards with large text, else nobody can read them without a zoom. */
+    private const int MAX_NORMAL_CARDS = 12;
+
     /** @var array<string, true> */
     private array $viewIds = [];
 
@@ -363,7 +366,7 @@ final class C4Emitter
             ->line('title ' . Dsl::title($this->titlePath($architecture, $element)));
 
         if ($element->id === IncidentElements::CONTAINER) {
-            Dsl::text($out, 'description', 'Find the category whose symptoms match. Its button opens its view: the parts that can cause it, in red, with how to fix them. Click the category itself for what to check first and where to look. Or paste the error text into `php artisan mercalli:triage "<error>"`.');
+            Dsl::text($out, 'description', 'Find the category whose symptoms match. Open a category to see the parts that can cause it, in red, with what to check first and how to fix them. In the mercalli:build output a click on the category opens it, else use its button. Or paste the error text into `php artisan mercalli:triage "<error>"`.');
         }
 
         // The picker lists the categories alone, without the parts they relate to.
@@ -386,9 +389,32 @@ final class C4Emitter
 
             // Unrelated nodes: top to bottom reads as a list, left to right would be one wide row.
             $out->line('autoLayout LeftRight');
+        } elseif ($this->isLargeList($architecture, $element)) {
+            $children = $architecture->children($element->id);
+
+            foreach ($children as $child) {
+                // The view is about this part, so "shop.example.com/orders" reads as "/orders".
+                if (str_starts_with($child->title, "{$element->title}/")) {
+                    $out->line("include {$child->id} with { title " . Dsl::string(substr($child->title, strlen($element->title))) . ' }');
+                }
+            }
+
+            // The smallest card has no room for a description.
+            $hasDescriptions = array_any($children, static fn (Element $child): bool => $child->description !== null);
+            $this->block($out, "style {$element->id}.*", $hasDescriptions ? ['size small', 'textSize medium', 'padding small'] : ['size xsmall', 'textSize large', 'padding small']);
+            $out->line('autoLayout LeftRight 20 20');
         }
 
         $out->close();
+    }
+
+    /** Many parts without parts of their own, such as the route groups of a host or the scheduled tasks. */
+    private function isLargeList(Architecture $architecture, Element $element): bool
+    {
+        $children = $architecture->children($element->id);
+
+        return count($children) > self::MAX_NORMAL_CARDS
+            && array_all($children, static fn (Element $child): bool => ! $architecture->hasChildren($child->id));
     }
 
     /**

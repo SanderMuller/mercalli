@@ -2,6 +2,7 @@
 
 namespace SanderMuller\Mercalli\Sources\Laravel;
 
+use DateTimeZone;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -58,12 +59,12 @@ final readonly class ScheduleSource implements Source
                 $metadata['command'] = implode(', ', $task['commands']);
             }
 
-            $builder->element(new Element(Id::child(self::ID, $name), 'component', $name, tags: ['incident-scheduler'], metadata: $metadata), $origin);
+            $builder->element(new Element(Id::child(self::ID, $name), 'component', $name, 'Runs ' . implode(' and ', $task['texts']) . '.', tags: ['incident-scheduler'], metadata: $metadata), $origin);
         }
     }
 
     /**
-     * @return array<string, array{expressions: list<string>, commands: list<string>}> task name → cron expressions and commands, sorted by name
+     * @return array<string, array{expressions: list<string>, texts: list<string>, commands: list<string>}> task name → cron expressions, the same in words, and commands, sorted by name
      */
     private function tasks(): array
     {
@@ -79,7 +80,9 @@ final readonly class ScheduleSource implements Source
             }
 
             $ids[$id] = $name;
-            $tasks[$name]['expressions'][] = $event->repeatSeconds === null ? $event->expression : "{$event->expression} every {$event->repeatSeconds}s";
+            $expression = $event->repeatSeconds === null ? $event->expression : "{$event->expression} every {$event->repeatSeconds}s";
+            $tasks[$name]['expressions'][] = $expression;
+            $tasks[$name]['texts'][] = CronText::of($expression, $this->timezone($event));
             $tasks[$name]['commands'] ??= [];
 
             if (! $event instanceof CallbackEvent) {
@@ -102,6 +105,13 @@ final readonly class ScheduleSource implements Source
         sort($values);
 
         return $values;
+    }
+
+    private function timezone(Event $event): string
+    {
+        $timezone = $event->timezone ?? date_default_timezone_get();
+
+        return $timezone instanceof DateTimeZone ? $timezone->getName() : $timezone;
     }
 
     private function name(Event $event): string

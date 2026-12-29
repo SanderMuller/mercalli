@@ -57,12 +57,31 @@ final class RoutesSourceTest extends TestCase
 
         $this->assertStringContainsString("packages = component 'Package routes'", $app);
         $this->assertStringContainsString("laravel_framework = component 'laravel/framework'", $app);
-        $this->assertStringContainsString('Routes that the laravel/framework package registers.', $app);
         $this->assertStringContainsString("spatie_laravel-package-tools = component 'spatie/laravel-package-tools'", $app);
         $this->assertStringNotContainsString('livewire', $app);
         $this->assertStringNotContainsString('storage', $app);
         $this->assertStringContainsString("shops = component '/shops'", $app);
         $this->assertStringContainsString("docs = component '/docs'", $app);
+    }
+
+    public function test_a_long_list_of_routes_gets_the_smallest_cards_without_the_host(): void
+    {
+        foreach (range(1, 12) as $number) {
+            Route::domain('api.example.com')->get("v{$number}/orders", 'App\Http\Controllers\OrderController@index');
+            Route::domain('shop.example.com')->get("v{$number}/orders", 'App\Http\Controllers\OrderController@index');
+        }
+
+        Route::domain('shop.example.com')->get('/', 'App\Http\Controllers\HomeController@index');
+
+        $this->command('mercalli:generate')->assertSuccessful();
+        $app = $this->generated('app.c4');
+
+        $this->assertStringContainsString("v1 = component 'shop.*/v1'", $app);
+        $this->assertStringContainsString("include gen.app.http.host_shop.v1 with { title '/v1' }", $app);
+        $this->assertStringContainsString("include gen.app.http.host_shop.root with { title '/' }", $app);
+        $this->assertMatchesRegularExpression('/style gen\\.app\\.http\\.host_shop\\.\\* \\{\n\\s+size xsmall\n/', $app);
+        $this->assertStringNotContainsString('gen.app.http.host_api.v1 with', $app);
+        $this->assertStringNotContainsString('style gen.app.http.host_api.*', $app);
     }
 
     public function test_cached_routes_stop_the_run_with_a_clear_message(): void

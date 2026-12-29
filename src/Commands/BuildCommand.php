@@ -9,13 +9,11 @@ use SanderMuller\Mercalli\Generation\GeneratedDirectory;
 use SanderMuller\Mercalli\Generation\Generator;
 use SanderMuller\Mercalli\Incidents\IncidentGuide;
 use SanderMuller\Mercalli\MercalliConfig;
-use SanderMuller\Mercalli\Viewer\EmptyRelations;
+use SanderMuller\Mercalli\Viewer\MapPatch;
 use SanderMuller\Mercalli\Viewer\StartPage;
 
 final class BuildCommand extends MercalliCommand
 {
-    private const string NO_ANIMATIONS = '<style>*, *::before, *::after { animation: none !important; transition: none !important; }</style>';
-
     public function __construct(
         private readonly Generator $generator,
         private readonly GeneratedDirectory $directory,
@@ -68,7 +66,7 @@ final class BuildCommand extends MercalliCommand
 
             File::move("{$directory}/" . StartPage::FILE, "{$directory}/" . StartPage::MAP);
             // Appended, not put before </head>: the viewer scripts hold a literal </head> too.
-            File::append("{$directory}/" . StartPage::MAP, new EmptyRelations($views)->html() . ($config->hasAnimations ? '' : self::NO_ANIMATIONS));
+            File::append("{$directory}/" . StartPage::MAP, new MapPatch($views, $config->hasAnimations)->html());
         }
 
         File::put("{$directory}/" . StartPage::FILE, new StartPage($architecture)->html());

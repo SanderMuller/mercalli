@@ -51,7 +51,7 @@ final class IncidentCatalogOutputTest extends TestCase
         $this->assertStringContainsString('style element.tag = #incident-scheduler {', $incidents);
     }
 
-    public function test_a_tagged_area_without_tagged_children_is_itself_the_red_part(): void
+    public function test_a_tagged_area_without_tagged_children_is_itself_the_red_part_and_shows_what_is_inside(): void
     {
         FakeSource::$contribute = static function (ArchitectureBuilder $builder): void {
             $builder
@@ -61,7 +61,7 @@ final class IncidentCatalogOutputTest extends TestCase
 
         $this->command('mercalli:generate')->assertSuccessful();
 
-        $this->assertMatchesRegularExpression('/view gen_incident_scheduler_reports \\{.*?\n    include gen\\.reports(, [\\w.]+)*\n    style gen\\.reports \\{/s', $this->generated('incidents.c4'));
+        $this->assertMatchesRegularExpression('/view gen_incident_scheduler_reports \\{.*?\n    include gen\\.reports, gen\\.reports\\.\\*\n    style gen\\.reports \\{/s', $this->generated('incidents.c4'));
     }
 
     public function test_a_category_that_spans_two_areas_gets_a_view_per_area_plus_l0(): void
