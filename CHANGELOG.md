@@ -2,6 +2,18 @@
 
 All notable changes to `sandermuller/mercalli` are documented in this file.
 
+## [0.1.10](https://github.com/SanderMuller/mercalli/compare/v0.1.9...v0.1.10) (2026-12-29)
+
+
+### Features
+
+* **schedule:** show the schedule of a chosen environment ([#43](https://github.com/SanderMuller/mercalli/issues/43)) ([ae68a6a](https://github.com/SanderMuller/mercalli/commit/ae68a6afb440ee9b7c69bfa2f4fdb9b6d376b5db))
+
+
+### Bug Fixes
+
+* **viewer:** turn off the JavaScript animations of the map too ([#42](https://github.com/SanderMuller/mercalli/issues/42)) ([8bbb873](https://github.com/SanderMuller/mercalli/commit/8bbb873a314bb21b222ba52fbb6dd572b7dbfbb5))
+
 ## [0.1.9](https://github.com/SanderMuller/mercalli/compare/v0.1.8...v0.1.9) (2026-12-29)
 
 
